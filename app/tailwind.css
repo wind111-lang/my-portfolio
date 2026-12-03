@@ -1681,14 +1681,23 @@ button:focus-visible {
     grid-template-columns: minmax(0, 1fr);
     justify-items: end;
     gap: 0.35rem;
+    font-size: clamp(0.575rem, 2.3vw, 0.875rem);
   }
 
   .x68k-splash-specs {
-    font-size: clamp(0.54rem, 2.75vw, 0.92rem);
+    font-size: clamp(0.5rem, 2.55vw, 0.85rem);
   }
 
   .x68k-splash-motto {
-    font-size: clamp(0.47rem, 2.5vw, 0.84rem);
+    font-size: clamp(0.44rem, 2.3vw, 0.78rem);
+  }
+
+  .x68k-splash-secret {
+    font-size: clamp(0.45rem, 2.15vw, 0.68rem);
+  }
+
+  .x68k-splash-copy .x68k-splash-wait {
+    font-size: clamp(0.58rem, 2.3vw, 0.84rem);
   }
 }
 

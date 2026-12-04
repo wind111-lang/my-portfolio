@@ -72,7 +72,7 @@ button:focus-visible {
 
 .x68k-power-switch {
   display: grid;
-  grid-template-columns: auto auto;
+  grid-template-columns: 0.72rem minmax(0, 1fr);
   align-items: center;
   column-gap: 0.65rem;
   border: 1px solid #4b544f;
@@ -96,11 +96,13 @@ button:focus-visible {
 }
 
 .x68k-power-switch strong {
+  grid-column: 2;
   font-size: 0.78rem;
   letter-spacing: 0.12em;
 }
 
 .x68k-power-switch small {
+  grid-column: 2;
   color: #aab5ae;
   font-size: 0.75rem;
   letter-spacing: 0.08em;

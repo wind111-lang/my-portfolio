@@ -5,6 +5,7 @@ type BootScreenProps = {
 };
 
 const SPLASH_DURATION_MS = 5000;
+const SPLASH_SCROLL_GRACE_MS = 3000;
 const BLACKOUT_DURATION_MS = 2000;
 
 export default function BootScreen({ onComplete }: BootScreenProps): React.ReactNode {
@@ -12,22 +13,36 @@ export default function BootScreen({ onComplete }: BootScreenProps): React.React
   const screenRef = React.useRef<HTMLElement>(null);
 
   useEffect(() => {
-    const timers: number[] = [];
-    const schedule = (callback: () => void, delay: number) => {
-      timers.push(window.setTimeout(callback, delay));
-    };
-
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     window.scrollTo({ top: 0, left: 0 });
 
-    screenRef.current?.focus({ preventScroll: true });
+    const screen = screenRef.current;
+    screen?.focus({ preventScroll: true });
 
-    schedule(() => setStage("blackout"), SPLASH_DURATION_MS);
-    schedule(onComplete, SPLASH_DURATION_MS + BLACKOUT_DURATION_MS);
+    const earliestBlackout = performance.now() + SPLASH_DURATION_MS;
+    let blackoutTimer: number | undefined;
+    const beginBlackout = () => {
+      screen?.removeEventListener("scroll", extendSplash);
+      setStage("blackout");
+      blackoutTimer = window.setTimeout(onComplete, BLACKOUT_DURATION_MS);
+    };
+    let splashTimer = window.setTimeout(beginBlackout, SPLASH_DURATION_MS);
+
+    function extendSplash() {
+      window.clearTimeout(splashTimer);
+      splashTimer = window.setTimeout(
+        beginBlackout,
+        Math.max(earliestBlackout - performance.now(), SPLASH_SCROLL_GRACE_MS),
+      );
+    }
+
+    screen?.addEventListener("scroll", extendSplash, { passive: true });
 
     return () => {
-      timers.forEach((timer) => window.clearTimeout(timer));
+      window.clearTimeout(splashTimer);
+      window.clearTimeout(blackoutTimer);
+      screen?.removeEventListener("scroll", extendSplash);
       document.body.style.overflow = previousOverflow;
     };
   }, [onComplete]);

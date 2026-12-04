@@ -9,6 +9,7 @@ const BLACKOUT_DURATION_MS = 2000;
 
 export default function BootScreen({ onComplete }: BootScreenProps): React.ReactNode {
   const [stage, setStage] = useState<"splash" | "blackout">("splash");
+  const screenRef = React.useRef<HTMLElement>(null);
 
   useEffect(() => {
     const timers: number[] = [];
@@ -20,24 +21,19 @@ export default function BootScreen({ onComplete }: BootScreenProps): React.React
     document.body.style.overflow = "hidden";
     window.scrollTo({ top: 0, left: 0 });
 
-    const blockInput = (event: KeyboardEvent) => {
-      event.preventDefault();
-      event.stopPropagation();
-    };
-    window.addEventListener("keydown", blockInput, true);
+    screenRef.current?.focus({ preventScroll: true });
 
     schedule(() => setStage("blackout"), SPLASH_DURATION_MS);
     schedule(onComplete, SPLASH_DURATION_MS + BLACKOUT_DURATION_MS);
 
     return () => {
       timers.forEach((timer) => window.clearTimeout(timer));
-      window.removeEventListener("keydown", blockInput, true);
       document.body.style.overflow = previousOverflow;
     };
   }, [onComplete]);
 
   return (
-    <main className="x68k-boot-screen" aria-label="システム起動中" aria-busy="true">
+    <main ref={screenRef} className="x68k-boot-screen" tabIndex={-1} aria-label="システム起動中" aria-busy="true">
       {stage === "splash" ? (
         <section className="x68k-custom-splash" aria-live="polite">
           <div className="x68k-splash-card">

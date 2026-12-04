@@ -57,14 +57,17 @@ button:focus-visible {
   inset: 0;
   z-index: 1200;
   display: grid;
-  min-width: 320px;
-  min-height: 100dvh;
   place-items: center;
+  padding: 1rem;
   color: #d7ded9;
   background: #000;
-  overflow: hidden;
-  touch-action: none;
+  overflow-y: auto;
   user-select: none;
+}
+
+.x68k-power-options {
+  display: grid;
+  gap: 0.75rem;
 }
 
 .x68k-power-switch {
@@ -98,8 +101,8 @@ button:focus-visible {
 }
 
 .x68k-power-switch small {
-  color: #778179;
-  font-size: 0.57rem;
+  color: #aab5ae;
+  font-size: 0.75rem;
   letter-spacing: 0.08em;
 }
 
@@ -119,13 +122,11 @@ button:focus-visible {
   position: fixed;
   inset: 0;
   z-index: 1000;
-  min-width: 320px;
-  min-height: 100dvh;
   color: #d7ded9;
   background: #000;
   cursor: wait;
-  overflow: hidden;
-  touch-action: none;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   user-select: none;
 }
 
@@ -1681,23 +1682,36 @@ button:focus-visible {
     grid-template-columns: minmax(0, 1fr);
     justify-items: end;
     gap: 0.35rem;
-    font-size: clamp(0.575rem, 2.3vw, 0.875rem);
+    font-size: 0.875rem;
   }
 
   .x68k-splash-specs {
-    font-size: clamp(0.5rem, 2.55vw, 0.85rem);
+    font-size: 0.875rem;
   }
 
-  .x68k-splash-motto {
-    font-size: clamp(0.44rem, 2.3vw, 0.78rem);
+  .x68k-splash-specs div {
+    display: flex;
+    flex-wrap: wrap;
   }
 
+  .x68k-splash-specs dt {
+    flex: 0 1 9em;
+    text-align: left;
+  }
+
+  .x68k-splash-specs dd {
+    flex: 1 1 10em;
+    min-width: 0;
+    padding-left: 0;
+  }
+
+  .x68k-splash-motto,
   .x68k-splash-secret {
-    font-size: clamp(0.45rem, 2.15vw, 0.68rem);
+    font-size: 0.75rem;
   }
 
   .x68k-splash-copy .x68k-splash-wait {
-    font-size: clamp(0.58rem, 2.3vw, 0.84rem);
+    font-size: 0.875rem;
   }
 }
 

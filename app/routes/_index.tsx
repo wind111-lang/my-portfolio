@@ -79,11 +79,16 @@ export default function Index(): React.ReactNode {
     }
   }, [stopGuiAudio]);
 
-  const powerOn = React.useCallback(() => {
+  const powerOn = React.useCallback((withSound: boolean) => {
     if (isPoweringOnRef.current) return;
     isPoweringOnRef.current = true;
 
     const showSplash = () => setStartupPhase("system");
+    if (!withSound) {
+      showSplash();
+      return;
+    }
+
     try {
       const context = new AudioContext({ latencyHint: "playback" });
       bootAudioContextRef.current = context;

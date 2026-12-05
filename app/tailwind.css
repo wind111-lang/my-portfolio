@@ -256,16 +256,20 @@ button:focus-visible {
 }
 
 .x68k-splash-specs {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
   margin-top: 0.75rem !important;
   font-size: clamp(0.68rem, 1.65vw, 0.92rem);
 }
 
 .x68k-splash-specs div {
   display: grid;
-  grid-template-columns: 9em minmax(0, 1fr);
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
 }
 
 .x68k-splash-specs dt {
+  white-space: nowrap;
   text-align: right;
 }
 
@@ -1691,14 +1695,8 @@ button:focus-visible {
     font-size: 0.875rem;
   }
 
-  .x68k-splash-specs div {
-    display: grid;
-    grid-template-columns: 9em minmax(0, 1fr);
-  }
-
   .x68k-splash-specs dt {
     text-align: left;
-    white-space: nowrap;
   }
 
   .x68k-splash-specs dd {

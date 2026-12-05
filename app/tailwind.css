@@ -1692,19 +1692,19 @@ button:focus-visible {
   }
 
   .x68k-splash-specs div {
-    display: flex;
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: 9em minmax(0, 1fr);
   }
 
   .x68k-splash-specs dt {
-    flex: 0 1 9em;
     text-align: left;
+    white-space: nowrap;
   }
 
   .x68k-splash-specs dd {
-    flex: 1 1 10em;
     min-width: 0;
     padding-left: 0;
+    overflow-wrap: normal;
   }
 
   .x68k-splash-motto,

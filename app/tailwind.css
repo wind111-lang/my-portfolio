@@ -1408,6 +1408,12 @@ button:focus-visible {
   transform: translate(-4px, 5px);
 }
 
+.weblog-window {
+  grid-column: 1 / 12;
+  z-index: 1;
+  transform: translate(2px, 2px);
+}
+
 .speak-window {
   grid-column: 3 / 11;
   z-index: 3;

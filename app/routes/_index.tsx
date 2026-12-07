@@ -24,6 +24,7 @@ import { playShutdownSound } from "~/lib/shutdown_sound";
 export default function Index(): React.ReactNode {
   const [mode, setMode] = useState<"command" | "gui">("command");
   const [confirmingShutdown, setConfirmingShutdown] = useState(false);
+  const [confirmingWeblog, setConfirmingWeblog] = useState(false);
   const [startupPhase, setStartupPhase] = useState<"power" | "system" | "command" | "ready">("power");
   const [systemExitAction, setSystemExitAction] = useState<"shutdown" | "reboot" | null>(null);
   const shutdownAudioRef = React.useRef<AudioContext | null>(null);
@@ -279,11 +280,16 @@ export default function Index(): React.ReactNode {
               <X68000Mark />
             </button>
             <a href="#profile" onClick={(event) => handleGuiShortcut(event, "profile")}><span className="sx-drive-icon"><small>2HD</small>A:</span><span>PROFILE</span></a>
+            <a href="#career" onClick={(event) => handleGuiShortcut(event, "career")}><span className="sx-file-icon" aria-hidden="true">C</span><span>CAREER</span></a>
             <a href="#tech" onClick={(event) => handleGuiShortcut(event, "tech")}><span className="sx-drive-icon sx-drive-b"><small>2HD</small>B:</span><span>TECH</span></a>
             <a href="#articles" onClick={(event) => handleGuiShortcut(event, "articles")}><span className="sx-file-icon" aria-hidden="true">T</span><span>ARTICLES</span></a>
             <a href="#blog" onClick={(event) => handleGuiShortcut(event, "blog")}><span className="sx-file-icon" aria-hidden="true">B</span><span>BLOG</span></a>
+            <a href="#speak" onClick={(event) => handleGuiShortcut(event, "speak")}><span className="sx-file-icon" aria-hidden="true">S</span><span>SPEAK</span></a>
             <button type="button" onClick={() => setMode("command")}>
               <span className="sx-terminal-icon" aria-hidden="true">A&gt;</span><span>COMMAND.X</span>
+            </button>
+            <button type="button" onClick={() => setConfirmingWeblog(true)}>
+              <span className="sx-flag-icon" aria-hidden="true"><img src="/images/flag_icon.png" alt="" /></span><span>WEBLOG</span>
             </button>
             <button type="button" onClick={() => setConfirmingShutdown(true)}>
               <span className="sx-flag-icon" aria-hidden="true"><img src="/images/flag_icon.png" alt="" /></span><span>SHUTDOWN</span>
@@ -305,6 +311,16 @@ export default function Index(): React.ReactNode {
           <Footer />
           <ScrollToTop />
         </>
+      )}
+      {mode === "gui" && confirmingWeblog && (
+        <SxConfirmDialog
+          message="ブログに移動します。"
+          onExecute={() => {
+            setConfirmingWeblog(false);
+            window.open("https://blog.wind111.dev", "_blank", "noopener,noreferrer");
+          }}
+          onCancel={() => setConfirmingWeblog(false)}
+        />
       )}
       {mode === "gui" && confirmingShutdown && (
         <SxConfirmDialog

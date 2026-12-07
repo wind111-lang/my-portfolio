@@ -1180,9 +1180,8 @@ button:focus-visible {
 /* SX-WINDOW のシステムダイアログの色合い（#b8bfc6 系の青灰色）に合わせる */
 .x-dialog {
   display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 0.6rem 1.4rem;
+  flex-direction: column;
+  gap: 0.9rem;
   width: min(38rem, 100%);
   border: 1px solid;
   border-color: #e9edef #4c5257 #4c5257 #e9edef;
@@ -1204,6 +1203,12 @@ button:focus-visible {
   height: auto;
 }
 
+.x-dialog-main {
+  display: flex;
+  align-items: center;
+  gap: 1.4rem;
+}
+
 .x-dialog p {
   flex: 1;
   min-width: 10rem;
@@ -1215,29 +1220,24 @@ button:focus-visible {
 
 .x-dialog-buttons {
   display: flex;
-  gap: 1.6rem;
-  margin-left: auto;
+  gap: 1.2rem;
+  justify-content: flex-end;
 }
 
 .x-dialog-buttons button {
-  min-width: 5.6rem;
+  min-width: 4.4rem;
   border: 1px solid;
   border-color: #e9edef #4c5257 #4c5257 #e9edef;
-  padding: 0.45rem 1rem;
+  padding: 0.28rem 0.7rem;
   color: #101311;
   background: #b7bebe;
   box-shadow: inset 1px 1px #e9edef, inset -1px -1px #878e96;
-  font-size: 0.92rem;
+  font-size: 0.82rem;
   cursor: pointer;
 }
 
 .x-dialog-buttons button:active {
   box-shadow: inset -1px -1px #e9edef, inset 1px 1px #878e96;
-}
-
-.x-dialog-buttons .x-dialog-default {
-  outline: 1px solid #4c5257;
-  outline-offset: 2px;
 }
 
 .hero-panel {

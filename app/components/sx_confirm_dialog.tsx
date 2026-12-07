@@ -36,10 +36,12 @@ export default function SxConfirmDialog({
         aria-label={message}
         onClick={(event) => event.stopPropagation()}
       >
-        <span className="x-dialog-icon">
-          <img src="/images/car_flag_icon.png" alt="" width={110} height={54} />
-        </span>
-        <p>{message}</p>
+        <div className="x-dialog-main">
+          <span className="x-dialog-icon">
+            <img src="/images/car_flag_icon.png" alt="" width={110} height={54} />
+          </span>
+          <p>{message}</p>
+        </div>
         <div className="x-dialog-buttons">
           <button type="button" className="x-dialog-default" onClick={onExecute} autoFocus>実行</button>
           <button type="button" onClick={onCancel}>取消</button>

@@ -33,6 +33,12 @@ export function meta() {
   ];
 }
 
+export function links() {
+  return [
+    { rel: "icon", type: "image/jpeg", href: "/images/74229075.jpeg" },
+  ];
+}
+
 export function Layout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="ja">

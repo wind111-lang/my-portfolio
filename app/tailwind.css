@@ -23,6 +23,7 @@
 
 html {
   scroll-behavior: smooth;
+  font-size: 18px;
 }
 
 body {
@@ -945,10 +946,10 @@ button:focus-visible {
 .sx-icon-rail {
   position: absolute;
   top: 10px;
-  left: max(5px, calc((100vw - 1240px) / 2));
+  left: 10px;
   z-index: 20;
   display: grid;
-  width: 58px;
+  width: 72px;
   gap: 3px;
 }
 
@@ -1083,8 +1084,8 @@ button:focus-visible {
 .desktop-grid {
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));
-  width: min(1080px, calc(100% - 94px));
-  margin: 0 max(12px, calc((100vw - 1200px) / 2)) 0 auto;
+  width: min(1220px, calc(100% - 150px));
+  margin: 0 max(12px, calc((100vw - 1340px) / 2)) 0 auto;
   padding: 28px 0 48px;
   gap: 13px 10px;
 }

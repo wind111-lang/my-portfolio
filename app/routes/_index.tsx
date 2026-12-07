@@ -9,6 +9,7 @@ import Footer from "~/components/footer";
 import ScrollToTop from "~/components/scroll_to_top";
 import SpeakSection from "~/components/speak_section";
 import CommandView from "~/components/command_view";
+import SxConfirmDialog from "~/components/sx_confirm_dialog";
 import BootScreen from "~/components/boot_screen";
 import PowerOnScreen from "~/components/power_on_screen";
 import ShutdownScreen from "~/components/shutdown_screen";
@@ -21,6 +22,7 @@ import { playShutdownSound } from "~/lib/shutdown_sound";
 
 export default function Index(): React.ReactNode {
   const [mode, setMode] = useState<"command" | "gui">("command");
+  const [confirmingShutdown, setConfirmingShutdown] = useState(false);
   const [startupPhase, setStartupPhase] = useState<"power" | "system" | "command" | "ready">("power");
   const [systemExitAction, setSystemExitAction] = useState<"shutdown" | "reboot" | null>(null);
   const shutdownAudioRef = React.useRef<AudioContext | null>(null);
@@ -171,6 +173,17 @@ export default function Index(): React.ReactNode {
     window.location.assign("https://www.google.com/");
   }, [stopShutdownAudio, systemExitAction]);
 
+  const executeGuiShutdown = React.useCallback(() => {
+    setConfirmingShutdown(false);
+    const isMobileDevice = window.matchMedia("(pointer: coarse)").matches
+      || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+    if (isMobileDevice) {
+      window.location.replace("https://www.google.com/");
+      return;
+    }
+    window.location.assign("https://www.google.com/");
+  }, []);
+
   const handleGuiShortcut = React.useCallback((
     event: React.MouseEvent<HTMLAnchorElement>,
     sectionId: string,
@@ -270,6 +283,9 @@ export default function Index(): React.ReactNode {
             <button type="button" onClick={() => setMode("command")}>
               <span className="sx-terminal-icon" aria-hidden="true">A&gt;</span><span>COMMAND.X</span>
             </button>
+            <button type="button" onClick={() => setConfirmingShutdown(true)}>
+              <span className="sx-flag-icon" aria-hidden="true"><img src="/images/flag_icon.png" alt="" /></span><span>SHUTDOWN</span>
+            </button>
           </aside>
           <main className="desktop-grid" id="top">
             <AboutSection />
@@ -286,6 +302,13 @@ export default function Index(): React.ReactNode {
           <Footer />
           <ScrollToTop />
         </>
+      )}
+      {mode === "gui" && confirmingShutdown && (
+        <SxConfirmDialog
+          message="終了します。"
+          onExecute={executeGuiShutdown}
+          onCancel={() => setConfirmingShutdown(false)}
+        />
       )}
     </div>
   );

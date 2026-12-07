@@ -1,22 +1,10 @@
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
+import SxConfirmDialog from "~/components/sx_confirm_dialog";
 
 const WEBLOG_URL = "https://blog.wind111.dev";
 
 export default function BlogSection(): React.ReactNode {
   const [confirmingWeblog, setConfirmingWeblog] = useState(false);
-
-  useEffect(() => {
-    if (!confirmingWeblog) return;
-    const audio = new Audio("/pinpon.mp3");
-    void audio.play().catch(() => {
-      // 音声が再生できない環境でも確認画面はそのまま使える。
-    });
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setConfirmingWeblog(false);
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [confirmingWeblog]);
 
   const openWeblog = () => {
     window.open(WEBLOG_URL, "_blank", "noopener,noreferrer");
@@ -133,30 +121,11 @@ export default function BlogSection(): React.ReactNode {
         </a>
       </article>
       {confirmingWeblog && (
-        <div
-          className="x-dialog-overlay"
-          onClick={() => setConfirmingWeblog(false)}
-          role="presentation"
-        >
-          <div
-            className="x-dialog"
-            role="alertdialog"
-            aria-modal="true"
-            aria-label="ブログへ移動するかの確認"
-            onClick={(event) => event.stopPropagation()}
-          >
-            <div className="x-dialog-main">
-              <span className="x-dialog-icon">
-                <img src="/images/flag_icon.png" alt="" width={84} height={60} />
-              </span>
-              <p>ブログに移動します。</p>
-            </div>
-            <div className="x-dialog-buttons">
-              <button type="button" className="x-dialog-default" onClick={openWeblog} autoFocus>実行</button>
-              <button type="button" onClick={() => setConfirmingWeblog(false)}>取消</button>
-            </div>
-          </div>
-        </div>
+        <SxConfirmDialog
+          message="ブログに移動します。"
+          onExecute={openWeblog}
+          onCancel={() => setConfirmingWeblog(false)}
+        />
       )}
     </section>
   );

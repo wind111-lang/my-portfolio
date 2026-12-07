@@ -1003,6 +1003,19 @@ button:focus-visible {
   box-shadow: inset 1px 1px var(--gui-mid);
 }
 
+.sx-flag-icon {
+  display: grid;
+  place-items: center;
+  padding: 1px;
+  background: linear-gradient(to bottom, #b7c7d5, #a3b5c6);
+}
+
+.sx-flag-icon img {
+  display: block;
+  width: 40px;
+  height: auto;
+}
+
 .sx-drive-icon,
 .sx-file-icon,
 .sx-terminal-icon {

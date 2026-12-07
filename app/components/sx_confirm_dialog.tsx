@@ -37,7 +37,7 @@ export default function SxConfirmDialog({
         onClick={(event) => event.stopPropagation()}
       >
         <span className="x-dialog-icon">
-          <img src="/images/flag_icon.png" alt="" width={132} height={51} />
+          <img src="/images/flag_icon.png" alt="" width={104} height={59} />
         </span>
         <p>{message}</p>
         <div className="x-dialog-buttons">

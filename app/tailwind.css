@@ -1200,8 +1200,8 @@ button:focus-visible {
 
 .x-dialog-icon img {
   display: block;
-  width: 112px;
-  height: 80px;
+  width: 132px;
+  height: auto;
 }
 
 .x-dialog p {

@@ -79,7 +79,7 @@ export default function Header({ mode, onModeChange, disabled = false }: HeaderP
             ["profile", "PROFILE"],
             ["career", "CAREER"],
             ["tech", "TECH"],
-            ["blog", "BLOG"],
+            ["articles", "ARTICLES"],
             ["speak", "SPEAK"],
           ].map(([id, label]) => (
             <li key={id}>

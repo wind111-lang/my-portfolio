@@ -12,7 +12,7 @@ export default function BlogSection(): React.ReactNode {
   };
 
   return (
-    <section id="blog" className="x-window blog-window">
+    <section id="articles" className="x-window blog-window">
       <h2 className="x-titlebar"><span>ARTICLES.DIR</span><span>□</span></h2>
       <div className="file-header" aria-hidden="true">
         <span>FILENAME / DESCRIPTION</span><span>TYPE</span>

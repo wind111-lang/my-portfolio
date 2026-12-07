@@ -3,7 +3,6 @@ import { join } from "node:path";
 import type { Config } from "@react-router/dev/config";
 
 export default {
-  basename: "/my-portfolio/",
   ssr: false,
   routeDiscovery: { mode: "initial" },
   async buildEnd({ reactRouterConfig }) {

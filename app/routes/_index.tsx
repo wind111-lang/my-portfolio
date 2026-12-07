@@ -314,7 +314,7 @@ export default function Index(): React.ReactNode {
       )}
       {mode === "gui" && confirmingWeblog && (
         <SxConfirmDialog
-          message="個人ブログに移動します。"
+          message="個人ブログを新しいタブで表示します。"
           onExecute={() => {
             setConfirmingWeblog(false);
             window.open("https://blog.wind111.dev", "_blank", "noopener,noreferrer");

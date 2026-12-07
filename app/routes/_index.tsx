@@ -292,7 +292,7 @@ export default function Index(): React.ReactNode {
               <span className="sx-flag-icon" aria-hidden="true"><img src="/images/weblog_icon.png" alt="" /></span><span>WEBLOG</span>
             </button>
             <button type="button" onClick={() => setConfirmingShutdown(true)}>
-              <span className="sx-flag-icon" aria-hidden="true"><img src="/images/flag_icon.png" alt="" /></span><span>SHUTDOWN</span>
+              <span className="sx-flag-icon" aria-hidden="true"><img src="/images/car_flag_icon.png" alt="" /></span><span>SHUTDOWN</span>
             </button>
           </aside>
           <main className="desktop-grid" id="top">

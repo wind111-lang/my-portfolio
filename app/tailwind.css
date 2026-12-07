@@ -1658,10 +1658,10 @@ button:focus-visible {
   display: inline-block;
   margin-bottom: 0.45rem;
   border: 1px solid var(--gui-shadow);
-  padding: 0.14rem 0.3rem;
+  padding: 0.2rem 0.45rem;
   color: #fff;
   background: #202421;
-  font-size: 0.54rem;
+  font-size: 0.78rem;
 }
 
 .system-footer {

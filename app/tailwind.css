@@ -1576,6 +1576,10 @@ button:focus-visible {
   background: var(--gui-mid);
 }
 
+.article-list.weblog-list {
+  grid-template-columns: 1fr;
+}
+
 .article-list a {
   position: relative;
   display: block;

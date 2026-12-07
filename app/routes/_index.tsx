@@ -5,6 +5,7 @@ import ProfileSection from "~/components/profile_section";
 import CareerSection from "~/components/career_section";
 import TechStackSection from "~/components/tech_stack_section";
 import BlogSection from "~/components/blog_section";
+import WeblogSection from "~/components/weblog_section";
 import Footer from "~/components/footer";
 import ScrollToTop from "~/components/scroll_to_top";
 import SpeakSection from "~/components/speak_section";
@@ -280,6 +281,7 @@ export default function Index(): React.ReactNode {
             <a href="#profile" onClick={(event) => handleGuiShortcut(event, "profile")}><span className="sx-drive-icon"><small>2HD</small>A:</span><span>PROFILE</span></a>
             <a href="#tech" onClick={(event) => handleGuiShortcut(event, "tech")}><span className="sx-drive-icon sx-drive-b"><small>2HD</small>B:</span><span>TECH</span></a>
             <a href="#articles" onClick={(event) => handleGuiShortcut(event, "articles")}><span className="sx-file-icon" aria-hidden="true">T</span><span>ARTICLES</span></a>
+            <a href="#blog" onClick={(event) => handleGuiShortcut(event, "blog")}><span className="sx-file-icon" aria-hidden="true">B</span><span>BLOG</span></a>
             <button type="button" onClick={() => setMode("command")}>
               <span className="sx-terminal-icon" aria-hidden="true">A&gt;</span><span>COMMAND.X</span>
             </button>
@@ -293,6 +295,7 @@ export default function Index(): React.ReactNode {
             <CareerSection />
             <TechStackSection />
             <BlogSection />
+            <WeblogSection />
             <SpeakSection />
           </main>
         </div>

@@ -1,15 +1,6 @@
-import React, { useState } from "react";
-import SxConfirmDialog from "~/components/sx_confirm_dialog";
-
-const WEBLOG_URL = "https://blog.wind111.dev";
+import React from "react";
 
 export default function BlogSection(): React.ReactNode {
-  const [confirmingWeblog, setConfirmingWeblog] = useState(false);
-
-  const openWeblog = () => {
-    window.open(WEBLOG_URL, "_blank", "noopener,noreferrer");
-    setConfirmingWeblog(false);
-  };
 
   return (
     <section id="articles" className="x-window blog-window">
@@ -18,18 +9,6 @@ export default function BlogSection(): React.ReactNode {
         <span>FILENAME / DESCRIPTION</span><span>TYPE</span>
       </div>
       <article className="article-list">
-        <a
-          href={WEBLOG_URL}
-          onClick={(event) => {
-            event.preventDefault();
-            setConfirmingWeblog(true);
-          }}
-        >
-          <h3>wind111 (つっつん) の実験場</h3>
-          <p>
-            個人ブログ (blog.wind111.dev) です。クリックすると確認画面が出て、外部サイトへ移動します。
-          </p>
-        </a>
         <a
           href="https://qiita.com/wind111-lang/items/af7e3fadeb1c71673cda"
           target="_blank" rel="noopener noreferrer"
@@ -120,13 +99,6 @@ export default function BlogSection(): React.ReactNode {
           </p>
         </a>
       </article>
-      {confirmingWeblog && (
-        <SxConfirmDialog
-          message="ブログに移動します。"
-          onExecute={openWeblog}
-          onCancel={() => setConfirmingWeblog(false)}
-        />
-      )}
     </section>
   );
 }

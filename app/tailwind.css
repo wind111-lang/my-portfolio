@@ -1154,6 +1154,80 @@ button:focus-visible {
   box-shadow: inset 1px 1px var(--gui-light);
 }
 
+.x-dialog-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  background: rgb(10 12 11 / 45%);
+}
+
+.x-dialog {
+  width: min(30rem, 100%);
+  border: 1px solid;
+  border-color: var(--gui-light) var(--gui-shadow) var(--gui-shadow) var(--gui-light);
+  padding: 0.9rem 1rem 0.8rem;
+  color: #101311;
+  background: var(--gui-face);
+  box-shadow: 5px 5px 0 rgb(20 25 23 / 34%);
+}
+
+.x-dialog-main {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+}
+
+.x-dialog-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  padding: 2px;
+  background: linear-gradient(to bottom, #b7c7d5, #a3b5c6);
+}
+
+.x-dialog-icon img {
+  display: block;
+  width: 84px;
+  height: 60px;
+}
+
+.x-dialog-main p {
+  margin: 0;
+  font-size: 0.85rem;
+  letter-spacing: 0.04em;
+}
+
+.x-dialog-buttons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 1.2rem;
+  margin-top: 0.7rem;
+}
+
+.x-dialog-buttons button {
+  min-width: 4.6rem;
+  border: 1px solid;
+  border-color: var(--gui-light) var(--gui-shadow) var(--gui-shadow) var(--gui-light);
+  padding: 0.2rem 0.7rem;
+  color: #101311;
+  background: var(--gui-face);
+  box-shadow: inset 1px 1px var(--gui-light), inset -1px -1px var(--gui-mid);
+  font-size: 0.78rem;
+  cursor: pointer;
+}
+
+.x-dialog-buttons button:active {
+  box-shadow: inset -1px -1px var(--gui-light), inset 1px 1px var(--gui-mid);
+}
+
+.x-dialog-buttons .x-dialog-default {
+  outline: 1px solid var(--gui-shadow);
+  outline-offset: 2px;
+}
+
 .hero-panel {
   grid-column: 2 / 12;
   z-index: 2;

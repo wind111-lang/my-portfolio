@@ -22,6 +22,8 @@ const articles = [
   ["メール到達性を支える、プレスリリース内URLのドメイン評価の仕組み", "https://developers.prtimes.com/2026/05/13/press-release-url-evaluation-domain/"],
 ] as const;
 
+const WEBLOG_URL = "https://blog.wind111.dev";
+
 type OutputName =
   | "dir"
   | "help"
@@ -29,6 +31,9 @@ type OutputName =
   | "career"
   | "tech"
   | "articles"
+  | "weblog"
+  | "weblog-opened"
+  | "weblog-cancelled"
   | "speak"
   | "destiny"
   | "forever"
@@ -129,6 +134,8 @@ const commandAliases: Record<string, OutputName> = {
   "DIR TECH": "tech",
   "DIR A:\\TECH": "tech",
   BLOG: "articles",
+  WEBLOG: "weblog",
+  "OPEN WEBLOG": "weblog",
   ARTICLES: "articles",
   "DIR ARTICLES": "articles",
   "DIR A:\\ARTICLES": "articles",
@@ -216,8 +223,9 @@ function CommandOutput({
           <button type="button" onClick={() => runCommand("DIR TECH")}><span>TECH</span><span>&lt;DIR&gt;</span><span>6</span><time>26-08-07</time><time>0:00:04</time></button>
           <button type="button" onClick={() => runCommand("DIR ARTICLES")}><span>ARTICLES</span><span>&lt;DIR&gt;</span><span>8</span><time>26-08-07</time><time>0:00:06</time></button>
           <button type="button" onClick={() => runCommand("TYPE SPEAK.LOG")}><span>SPEAK</span><span>LOG</span><span>1,337</span><time>26-08-07</time><time>0:00:08</time></button>
+          <button type="button" onClick={() => runCommand("WEBLOG")}><span>WEBLOG</span><span>URL</span><span>42</span><time>26-08-07</time><time>0:00:10</time></button>
         </div>
-        <p className="file-count">3 file(s)&nbsp;&nbsp; 2 dir(s)</p>
+        <p className="file-count">4 file(s)&nbsp;&nbsp; 2 dir(s)</p>
         <p className="dir-hint">ファイル名を選択するか、HELPでコマンド一覧を表示できます。</p>
       </div>
     );
@@ -234,6 +242,7 @@ function CommandOutput({
           <div><dt><span>TYPE</span><span>PROFILE.DAT</span></dt><dd>プロフィールを表示</dd></div>
           <div><dt><span>TYPE</span><span>CAREER.LOG</span></dt><dd>経歴を表示</dd></div>
           <div><dt><span>TYPE</span><span>SPEAK.LOG</span></dt><dd>登壇情報を表示</dd></div>
+          <div><dt><span>WEBLOG</span><span /></dt><dd>個人ブログへ移動（確認あり）</dd></div>
           <div><dt><span>GUI</span><span /></dt><dd>SX-WINDOWへ切り替え</dd></div>
           <div><dt><span>VER</span><span /></dt><dd>システムのバージョンを表示</dd></div>
           <div><dt><span>OPM</span><span /></dt><dd>音楽を再生します</dd></div>
@@ -306,6 +315,32 @@ function CommandOutput({
           </a>
         ))}
         <p className="file-count">8 file(s)</p>
+      </div>
+    );
+  }
+
+  if (output === "weblog") {
+    return (
+      <div className="terminal-output">
+        <p>wind111 (つっつん) の実験場 — 個人ブログ</p>
+        <p>{WEBLOG_URL}</p>
+        <p>ブログに移動します。よろしいですか？ (Y/N)</p>
+      </div>
+    );
+  }
+
+  if (output === "weblog-opened") {
+    return (
+      <div className="terminal-output">
+        <p>ブログを新しいタブで開きました。</p>
+      </div>
+    );
+  }
+
+  if (output === "weblog-cancelled") {
+    return (
+      <div className="terminal-output">
+        <p>移動を取り消しました。</p>
       </div>
     );
   }
@@ -397,6 +432,7 @@ export default function CommandView({
   const [input, setInput] = useState("");
   const [inputHistory, setInputHistory] = useState<string[]>([]);
   const [inputHistoryIndex, setInputHistoryIndex] = useState<number | null>(null);
+  const [pendingWeblog, setPendingWeblog] = useState(false);
   const [visibleStartupGroupCount, setVisibleStartupGroupCount] = useState(0);
   const [showInitialDirectory, setShowInitialDirectory] = useState(!isInitializing);
   const [history, setHistory] = useState<HistoryEntry[]>([
@@ -533,6 +569,33 @@ export default function CommandView({
 
     if (!command) return;
     setInputHistory((entries) => [...entries, command]);
+    if (pendingWeblog) {
+      setPendingWeblog(false);
+      if (command === "Y" || command === "YES") {
+        window.open(WEBLOG_URL, "_blank", "noopener,noreferrer");
+        setHistory((entries) => [
+          ...entries,
+          { id: nextId.current++, command, output: "weblog-opened" as OutputName },
+        ]);
+      } else if (command === "N" || command === "NO" || command === "CLS") {
+        if (command === "CLS") {
+          setHistory([]);
+        } else {
+          setHistory((entries) => [
+            ...entries,
+            { id: nextId.current++, command, output: "weblog-cancelled" as OutputName },
+          ]);
+        }
+      } else {
+        setPendingWeblog(true);
+        setHistory((entries) => [
+          ...entries,
+          { id: nextId.current++, command, output: "weblog" as OutputName },
+        ]);
+      }
+      inputRef.current?.focus();
+      return;
+    }
     if (command === "CLS") {
       setHistory([]);
       inputRef.current?.focus();
@@ -559,12 +622,16 @@ export default function CommandView({
       runMusicCommand(playForeverX68000Track);
     }
 
+    const output = commandAliases[resolvedCommand] ?? "error";
+    if (output === "weblog") {
+      setPendingWeblog(true);
+    }
     setHistory((entries) => [
       ...entries,
       {
         id: nextId.current++,
         command,
-        output: commandAliases[resolvedCommand] ?? "error",
+        output,
       },
     ]);
     inputRef.current?.focus();

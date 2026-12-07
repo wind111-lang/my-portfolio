@@ -1,6 +1,28 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
+
+const WEBLOG_URL = "https://blog.wind111.dev";
 
 export default function BlogSection(): React.ReactNode {
+  const [confirmingWeblog, setConfirmingWeblog] = useState(false);
+
+  useEffect(() => {
+    if (!confirmingWeblog) return;
+    const audio = new Audio("/pinpon.mp3");
+    void audio.play().catch(() => {
+      // 音声が再生できない環境でも確認画面はそのまま使える。
+    });
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setConfirmingWeblog(false);
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [confirmingWeblog]);
+
+  const openWeblog = () => {
+    window.open(WEBLOG_URL, "_blank", "noopener,noreferrer");
+    setConfirmingWeblog(false);
+  };
+
   return (
     <section id="blog" className="x-window blog-window">
       <h2 className="x-titlebar"><span>ARTICLES.DIR</span><span>□</span></h2>
@@ -8,6 +30,18 @@ export default function BlogSection(): React.ReactNode {
         <span>FILENAME / DESCRIPTION</span><span>TYPE</span>
       </div>
       <article className="article-list">
+        <a
+          href={WEBLOG_URL}
+          onClick={(event) => {
+            event.preventDefault();
+            setConfirmingWeblog(true);
+          }}
+        >
+          <h3>wind111 (つっつん) の実験場</h3>
+          <p>
+            個人ブログ (blog.wind111.dev) です。クリックすると確認画面が出て、外部サイトへ移動します。
+          </p>
+        </a>
         <a
           href="https://qiita.com/wind111-lang/items/af7e3fadeb1c71673cda"
           target="_blank" rel="noopener noreferrer"
@@ -98,6 +132,32 @@ export default function BlogSection(): React.ReactNode {
           </p>
         </a>
       </article>
+      {confirmingWeblog && (
+        <div
+          className="x-dialog-overlay"
+          onClick={() => setConfirmingWeblog(false)}
+          role="presentation"
+        >
+          <div
+            className="x-dialog"
+            role="alertdialog"
+            aria-modal="true"
+            aria-label="ブログへ移動するかの確認"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="x-dialog-main">
+              <span className="x-dialog-icon">
+                <img src="/images/flag_icon.png" alt="" width={84} height={60} />
+              </span>
+              <p>ブログに移動します。</p>
+            </div>
+            <div className="x-dialog-buttons">
+              <button type="button" className="x-dialog-default" onClick={openWeblog} autoFocus>実行</button>
+              <button type="button" onClick={() => setConfirmingWeblog(false)}>取消</button>
+            </div>
+          </div>
+        </div>
+      )}
     </section>
   );
 }

@@ -81,7 +81,7 @@ export default function BootScreen({ onComplete }: BootScreenProps): React.React
                 <div><dt>ＯＳ：</dt><dd>Ｈｕｍａｎ６８ｋ Ｖｅｒｓｉｏｎ ３．０２</dd></div>
               </dl>
               <p className="x68k-splash-motto">ＰＯＷＥＲ ＴＯ ＭＡＫＥ ＹＯＵＲ ＤＲＥＡＭ ＣＯＭＥ ＴＲＵＥ．</p>
-              <p className="x68k-splash-secret">ＦＯＲＥＶＥＲ Ｘ６８０００ （ＦＯＲＥＶＥＲＸ６８Ｋ） ！</p>
+              <p className="x68k-splash-secret">ＦＯＲＥＶＥＲ Ｘ６８０００ <span className="x68k-splash-secret-sub">（ＦＯＲＥＶＥＲＸ６８Ｋ） ！</span></p>
               <p className="x68k-splash-wait">ＰＬＥＡＳＥ ＷＡＩＴ．．．</p>
             </div>
           </div>

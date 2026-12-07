@@ -1784,11 +1784,24 @@ button:focus-visible {
     grid-template-columns: minmax(0, 1fr);
     justify-items: end;
     gap: 0.35rem;
-    font-size: 0.875rem;
+    font-size: 0.78rem;
+  }
+
+  .x68k-splash-logo {
+    width: 7.2rem;
+  }
+
+  .x68k-splash-clock {
+    font-size: 0.5rem;
+    white-space: nowrap;
+  }
+
+  .x68k-splash-secret-sub {
+    display: block;
   }
 
   .x68k-splash-specs {
-    font-size: 0.875rem;
+    font-size: 0.78rem;
   }
 
   .x68k-splash-specs dt {
@@ -1803,11 +1816,11 @@ button:focus-visible {
 
   .x68k-splash-motto,
   .x68k-splash-secret {
-    font-size: 0.75rem;
+    font-size: 0.66rem;
   }
 
   .x68k-splash-copy .x68k-splash-wait {
-    font-size: 0.875rem;
+    font-size: 0.78rem;
   }
 }
 
@@ -1946,12 +1959,41 @@ button:focus-visible {
   }
 
   .sx-icon-rail .sx-rail-logo {
-    flex: 0 0 52px;
+    flex: 0 0 64px;
+    height: auto;
+    min-height: 66px;
   }
 
   .sx-icon-rail a,
   .sx-icon-rail button {
     flex: 0 0 64px;
+    grid-template-rows: 2.3rem auto;
+    align-content: start;
+  }
+
+  .sx-icon-rail a > span:first-child,
+  .sx-icon-rail button > span:first-child {
+    align-self: center;
+    margin-bottom: 0;
+  }
+
+  .x-dialog {
+    gap: 0.7rem;
+    padding: 1rem 1.1rem;
+  }
+
+  .x-dialog-main {
+    gap: 0.9rem;
+  }
+
+  .x-dialog-icon img {
+    width: 72px;
+  }
+
+  .x-dialog p {
+    min-width: 0;
+    font-size: 0.95rem;
+    white-space: normal;
   }
 
   .desktop-grid > * {

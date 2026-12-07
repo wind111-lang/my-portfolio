@@ -844,7 +844,7 @@ button:focus-visible {
 
 .x68000-mark {
   width: 42px;
-  height: 29px;
+  height: 30px;
   fill: none;
   stroke-linejoin: miter;
 }
@@ -916,7 +916,7 @@ button:focus-visible {
   border-left: 1px solid var(--gui-mid);
   padding: 0 0.65rem;
   place-items: center;
-  font-size: 0.61rem;
+  font-size: 0.8rem;
 }
 
 .site-shell[data-mode="gui"] .mode-switcher {
@@ -949,7 +949,7 @@ button:focus-visible {
   left: 10px;
   z-index: 20;
   display: grid;
-  width: 72px;
+  width: 88px;
   gap: 3px;
 }
 
@@ -974,22 +974,22 @@ button:focus-visible {
 }
 
 .sx-rail-logo .x68000-mark {
-  width: 43px;
-  height: 29px;
+  width: 44px;
+  height: 31px;
 }
 
 .sx-icon-rail a,
 .sx-icon-rail button {
   display: grid;
   justify-items: center;
-  min-height: 58px;
+  min-height: 66px;
   border: 1px solid var(--gui-shadow);
   padding: 3px 1px 2px;
   color: #101311;
   background: var(--gui-face);
   box-shadow: inset 1px 1px var(--gui-light), inset -1px -1px var(--gui-mid);
   font: inherit;
-  font-size: 0.49rem;
+  font-size: 0.64rem;
   line-height: 1.1;
   text-align: center;
   text-decoration: none;
@@ -1084,7 +1084,7 @@ button:focus-visible {
 .desktop-grid {
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));
-  width: min(1220px, calc(100% - 150px));
+  width: min(1220px, calc(100% - 170px));
   margin: 0 max(12px, calc((100vw - 1340px) / 2)) 0 auto;
   padding: 28px 0 48px;
   gap: 13px 10px;
@@ -1135,13 +1135,13 @@ button:focus-visible {
   display: flex;
   justify-content: center;
   align-items: center;
-  min-height: 22px;
+  min-height: 30px;
   margin: 0 0 2px;
   border: 1px solid var(--gui-shadow);
   padding: 1px 2px;
   color: #101311;
   background: repeating-linear-gradient(0deg, var(--gui-face) 0 2px, var(--gui-mid) 2px 3px);
-  font-size: 0.67rem;
+  font-size: 0.92rem;
   font-weight: 400;
   letter-spacing: 0.04em;
 }
@@ -1158,8 +1158,8 @@ button:focus-visible {
   top: 2px;
   right: 2px;
   display: grid;
-  width: 15px;
-  height: 15px;
+  width: 19px;
+  height: 19px;
   border: 1px solid var(--gui-shadow);
   background: var(--gui-face);
   place-content: center;
@@ -1430,7 +1430,7 @@ button:focus-visible {
 
 .data-list li {
   display: grid;
-  grid-template-columns: 7rem 1fr;
+  grid-template-columns: 8.5rem 1fr;
   border-bottom: 1px dotted var(--gui-mid);
   padding: 0.45rem 0;
   gap: 0.6rem;
@@ -1438,11 +1438,11 @@ button:focus-visible {
 
 .data-list span {
   color: #3f4642;
-  font-size: 0.64rem;
+  font-size: 0.85rem;
 }
 
 .data-list strong {
-  font-size: 0.72rem;
+  font-size: 0.95rem;
 }
 
 .timeline {
@@ -1496,7 +1496,7 @@ button:focus-visible {
 
 .timeline a {
   color: #101311;
-  font-size: 0.73rem;
+  font-size: 0.95rem;
   font-weight: 700;
   text-decoration: none;
 }
@@ -1536,7 +1536,7 @@ button:focus-visible {
   top: 0.25rem;
   left: 0.35rem;
   color: #59605c;
-  font-size: 0.53rem;
+  font-size: 0.68rem;
 }
 
 .tech-grid a:hover .tech-index {
@@ -1561,7 +1561,7 @@ button:focus-visible {
 }
 
 .tech-grid strong {
-  font-size: 0.6rem;
+  font-size: 0.8rem;
 }
 
 .file-header {
@@ -1571,7 +1571,7 @@ button:focus-visible {
   padding: 0.35rem 0.55rem;
   color: #353a37;
   background: var(--gui-face);
-  font-size: 0.57rem;
+  font-size: 0.75rem;
 }
 
 .article-list {
@@ -1619,7 +1619,7 @@ button:focus-visible {
 .article-list h3,
 .talk-list h3 {
   margin: 0 0 0.4rem;
-  font-size: 0.78rem;
+  font-size: 1rem;
   line-height: 1.45;
 }
 
@@ -1627,7 +1627,7 @@ button:focus-visible {
 .talk-list p {
   margin: 0;
   color: #3d4540;
-  font-size: 0.65rem;
+  font-size: 0.85rem;
   line-height: 1.55;
 }
 

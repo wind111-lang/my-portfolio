@@ -1,4 +1,5 @@
 import React, { useEffect } from "react";
+import { createPortal } from "react-dom";
 
 type SxConfirmDialogProps = {
   message: string;
@@ -23,7 +24,7 @@ export default function SxConfirmDialog({
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [onCancel]);
 
-  return (
+  return createPortal(
     <div
       className="x-dialog-overlay"
       onClick={onCancel}
@@ -47,6 +48,7 @@ export default function SxConfirmDialog({
           <button type="button" onClick={onCancel}>取消</button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

@@ -10,7 +10,7 @@ export function X68000Mark(): React.ReactNode {
   const markPath = "M9 35 19 23l5 12H9ZM17 7h14l19 28H33L17 7ZM35 7h17L41 20 35 7Z";
 
   return (
-    <svg className="x68000-mark" viewBox="0 0 58 44" aria-hidden="true">
+    <svg className="x68000-mark" viewBox="5 3 51 36" aria-hidden="true">
       <path className="x68000-mark-edge" d={markPath} />
       <path className="x68000-mark-face" d={markPath} />
     </svg>

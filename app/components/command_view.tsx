@@ -324,7 +324,7 @@ function CommandOutput({
       <div className="terminal-output">
         <p>wind111 (つっつん) の実験場 — 個人ブログ</p>
         <p>{WEBLOG_URL}</p>
-        <p>ブログに移動します。よろしいですか？ (Y/N)</p>
+        <p>個人ブログを新しいタブで表示します。よろしいですか？ (Y/N)</p>
       </div>
     );
   }

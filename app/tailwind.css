@@ -955,8 +955,8 @@ button:focus-visible {
 
 .sx-icon-rail .sx-rail-logo {
   display: grid;
-  height: 46px;
-  min-height: 46px;
+  height: 66px;
+  min-height: 66px;
   border: 1px solid var(--gui-shadow);
   padding: 0;
   background: var(--gui-face);

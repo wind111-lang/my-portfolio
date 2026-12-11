@@ -254,6 +254,9 @@ button:focus-visible {
   margin-top: 0.22rem;
   font-size: clamp(0.58rem, 1.45vw, 0.78rem);
   text-align: center;
+  white-space: nowrap;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
 }
 
 .x68k-splash-specs {
@@ -1792,7 +1795,8 @@ button:focus-visible {
   }
 
   .x68k-splash-clock {
-    font-size: 0.5rem;
+    font-size: 0.42rem;
+    letter-spacing: 0;
     white-space: nowrap;
   }
 

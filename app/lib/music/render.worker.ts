@@ -25,6 +25,9 @@ const gainByTrack: Record<Track, number> = {
   forever: 0.053, destiny: 0.048, xpower: 0.074,
 };
 
+// Boost only the MSM6258 bus by 3 dB before mixing with the OPM channels.
+const rhythmGain = 1.35 * 10 ** (3 / 20);
+
 function renderer(track: Track) {
   const score = scores[track];
   const channels = score.channels.map(notes => new OpmChannel(notes as Note[], score.patches));
@@ -41,7 +44,7 @@ function renderer(track: Track) {
     for (const channel of channels) channel.render(left, right, offset);
     for (let i = 0; i < count; i++) {
       const frame = offset + i;
-      const drum = rhythm ? rhythm[frame >> 2] * 1.35 : 0;
+      const drum = rhythm ? rhythm[frame >> 2] * rhythmGain : 0;
       const gain = Math.min(1, (frames - frame) / fade) * gainByTrack[track];
       left[i] = (left[i] + drum) * gain;
       right[i] = (right[i] + drum) * gain;

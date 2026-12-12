@@ -958,14 +958,12 @@ button:focus-visible {
 
 .sx-icon-rail .sx-rail-logo {
   display: grid;
-  row-gap: 4px;
   height: 66px;
   min-height: 66px;
   border: 1px solid var(--gui-shadow);
-  padding: 0;
+  padding: 3px 1px 2px;
   background: var(--gui-face);
   box-shadow: inset 1px 1px var(--gui-light), inset -1px -1px var(--gui-mid);
-  place-content: center;
 }
 
 .sx-icon-rail .sx-rail-logo:active .x68000-mark {

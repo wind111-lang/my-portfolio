@@ -14,10 +14,7 @@ import SxConfirmDialog from "~/components/sx_confirm_dialog";
 import BootScreen from "~/components/boot_screen";
 import PowerOnScreen from "~/components/power_on_screen";
 import ShutdownScreen from "~/components/shutdown_screen";
-import {
-  BUBBLE_SYSTEM_MORNING_MUSIC_DURATION_SECONDS,
-  playMorningMusic,
-} from "~/lib/morning_music_player";
+import { playMorningMusic } from "~/lib/morning_music_player";
 import { playThunderV } from "~/lib/fanfare";
 import { playShutdownSound } from "~/lib/shutdown_sound";
 
@@ -27,20 +24,16 @@ export default function Index(): React.ReactNode {
   const [confirmingWeblog, setConfirmingWeblog] = useState(false);
   const [startupPhase, setStartupPhase] = useState<"power" | "system" | "command" | "ready">("power");
   const [systemExitAction, setSystemExitAction] = useState<"shutdown" | "reboot" | null>(null);
+  const leavingForShutdown = React.useRef(false);
   const shutdownAudioRef = React.useRef<AudioContext | null>(null);
   const shutdownSoundFinishedRef = React.useRef<Promise<void> | null>(null);
   const isPoweringOnRef = React.useRef(false);
   const bootAudioContextRef = React.useRef<AudioContext | null>(null);
   const stopBootMusicRef = React.useRef<(() => void) | null>(null);
-  const closeBootAudioTimerRef = React.useRef<number | null>(null);
   const guiAudioContextRef = React.useRef<AudioContext | null>(null);
   const stopGuiFanfareRef = React.useRef<(() => void) | null>(null);
 
   const stopBootAudio = React.useCallback(() => {
-    if (closeBootAudioTimerRef.current !== null) {
-      window.clearTimeout(closeBootAudioTimerRef.current);
-      closeBootAudioTimerRef.current = null;
-    }
     stopBootMusicRef.current?.();
     stopBootMusicRef.current = null;
     const context = bootAudioContextRef.current;
@@ -108,11 +101,11 @@ export default function Index(): React.ReactNode {
 
       const startBootMusic = () => {
         if (bootAudioContextRef.current !== context || context.state === "closed") return;
-        stopBootMusicRef.current = playMorningMusic(context);
-        closeBootAudioTimerRef.current = window.setTimeout(
-          stopBootAudio,
-          (BUBBLE_SYSTEM_MORNING_MUSIC_DURATION_SECONDS + 0.8) * 1000,
-        );
+        stopBootMusicRef.current = playMorningMusic(context, () => {
+          if (bootAudioContextRef.current !== context) return;
+          stopBootMusicRef.current = null;
+          stopBootAudio();
+        });
       };
 
       if (context.state === "suspended") {
@@ -175,6 +168,7 @@ export default function Index(): React.ReactNode {
       return;
     }
 
+    leavingForShutdown.current = true;
     const isMobileDevice = window.matchMedia("(pointer: coarse)").matches
       || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
     if (isMobileDevice) {
@@ -186,6 +180,7 @@ export default function Index(): React.ReactNode {
 
   const executeGuiShutdown = React.useCallback(() => {
     setConfirmingShutdown(false);
+    leavingForShutdown.current = true;
     const isMobileDevice = window.matchMedia("(pointer: coarse)").matches
       || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
     if (isMobileDevice) {
@@ -205,6 +200,8 @@ export default function Index(): React.ReactNode {
 
   useEffect(() => {
     const resetShutdownAfterHistoryRestore = () => {
+      if (!leavingForShutdown.current) return;
+      leavingForShutdown.current = false;
       stopBootAudio();
       stopShutdownAudio();
       isPoweringOnRef.current = false;

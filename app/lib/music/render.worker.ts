@@ -28,7 +28,7 @@ const gainByTrack: Record<Track, number> = {
 // Boost only the MSM6258 bus by 3 dB before mixing with the OPM channels.
 const rhythmGain = 1.35 * 10 ** (3 / 20);
 
-function renderer(track: Track) {
+function render(track: Track) {
   const score = scores[track];
   const channels = score.channels.map(notes => new OpmChannel(notes as Note[], score.patches));
   const rhythm = renderRhythm(score.rhythm, score.duration);
@@ -36,8 +36,8 @@ function renderer(track: Track) {
   const fade = (track === "troika" ? 9.19 : track === "forever" ? 5 : 3.2) * OPM_RATE;
   let offset = 0;
 
-  return () => {
-    if (offset >= frames) return;
+  // Render ahead without waiting for main-thread ended events on the lock screen.
+  while (offset < frames) {
     const count = Math.min(OPM_RATE, frames - offset);
     const left = new Float32Array(count);
     const right = new Float32Array(count);
@@ -51,11 +51,7 @@ function renderer(track: Track) {
     }
     offset += count;
     self.postMessage({ left, right, rate: OPM_RATE, last: offset === frames }, { transfer: [left.buffer, right.buffer] });
-  };
+  }
 }
 
-let render: ReturnType<typeof renderer>;
-self.onmessage = ({ data }: MessageEvent<Track | null>) => {
-  if (data) render = renderer(data);
-  render();
-};
+self.onmessage = ({ data }: MessageEvent<Track>) => render(data);

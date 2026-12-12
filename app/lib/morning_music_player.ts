@@ -1,3 +1,4 @@
+import { watchPlayback } from "./watch_playback";
 import {
   BUBBLE_SYSTEM_BPM,
   BUBBLE_SYSTEM_CHANNELS,
@@ -5,7 +6,6 @@ import {
 } from "~/lib/bubble_system_morning_score";
 import { midiToFrequency, trackScheduledSource } from "~/lib/fm_synth";
 
-const SCHEDULE_AHEAD_SECONDS = 6;
 const OUTPUT_GAIN = 0.72;
 const SECONDS_PER_BEAT = 60 / BUBBLE_SYSTEM_BPM;
 export const BUBBLE_SYSTEM_MORNING_MUSIC_DURATION_SECONDS =
@@ -74,14 +74,8 @@ function scheduleHardwareVoice(
   trackScheduledSource(sources, oscillator, () => envelope.disconnect());
 }
 
-type RuntimeChannel = {
-  destination: GainNode;
-  kind: (typeof BUBBLE_SYSTEM_CHANNELS)[number]["kind"];
-  notes: (typeof BUBBLE_SYSTEM_CHANNELS)[number]["notes"];
-  nextNote: number;
-};
-
-export function playMorningMusic(context: AudioContext): () => void {
+export function playMorningMusic(context: AudioContext, onComplete: () => void): () => void {
+  const unwatch = watchPlayback(context);
   const startAt = context.currentTime + 0.035;
   const master = context.createGain();
   const compressor = context.createDynamicsCompressor();
@@ -95,7 +89,6 @@ export function playMorningMusic(context: AudioContext): () => void {
     bus.connect(master);
     return bus;
   });
-  let schedulerTimer: number | null = null;
   let disconnected = false;
 
   master.gain.setValueAtTime(OUTPUT_GAIN, startAt);
@@ -121,45 +114,17 @@ export function playMorningMusic(context: AudioContext): () => void {
   highPass.connect(outputFilter);
   outputFilter.connect(context.destination);
 
-  const channels: RuntimeChannel[] = BUBBLE_SYSTEM_CHANNELS.map((channel, index) => ({
-    destination: channelBuses[index],
-    kind: channel.kind,
-    notes: channel.notes,
-    nextNote: 0,
-  }));
-
-  const schedulePendingNotes = () => {
-    if (disconnected) return;
-    const horizon = context.currentTime + SCHEDULE_AHEAD_SECONDS;
-
-    channels.forEach((channel) => {
-      while (channel.nextNote < channel.notes.length) {
-        const [startBeat, midiNote, durationBeats] = channel.notes[channel.nextNote];
-        const noteStart = startAt + startBeat * SECONDS_PER_BEAT;
-        if (noteStart > horizon) break;
-
-        scheduleHardwareVoice(
-          context,
-          channel.destination,
-          sources,
-          waves,
-          channel.kind,
-          midiNote,
-          noteStart,
-          Math.max(0.035, durationBeats * SECONDS_PER_BEAT - 0.012),
-        );
-        channel.nextNote += 1;
-      }
-    });
-
-    if (channels.every((channel) => channel.nextNote === channel.notes.length)) {
-      if (schedulerTimer !== null) window.clearInterval(schedulerTimer);
-      schedulerTimer = null;
+  // Schedule against the audio clock once. A throttled tab must never
+  // enqueue missed notes with start times in the past.
+  BUBBLE_SYSTEM_CHANNELS.forEach((channel, index) => {
+    for (const [beat, midiNote, duration] of channel.notes) {
+      scheduleHardwareVoice(
+        context, channelBuses[index], sources, waves, channel.kind, midiNote,
+        startAt + beat * SECONDS_PER_BEAT,
+        Math.max(0.035, duration * SECONDS_PER_BEAT - 0.012),
+      );
     }
-  };
-
-  schedulePendingNotes();
-  schedulerTimer = window.setInterval(schedulePendingNotes, 500);
+  });
 
   const disconnectGraph = () => {
     if (disconnected) return;
@@ -170,14 +135,22 @@ export function playMorningMusic(context: AudioContext): () => void {
     highPass.disconnect();
     outputFilter.disconnect();
   };
-  const cleanupTimer = window.setTimeout(
-    disconnectGraph,
-    (BUBBLE_SYSTEM_MORNING_MUSIC_DURATION_SECONDS + 0.7) * 1000,
-  );
+  const end = context.createConstantSource();
+  end.offset.value = 0;
+  end.connect(master);
+  end.onended = () => {
+    end.disconnect();
+    unwatch();
+    disconnectGraph();
+    onComplete();
+  };
+  end.start(startAt);
+  end.stop(startAt + BUBBLE_SYSTEM_MORNING_MUSIC_DURATION_SECONDS + 0.1);
 
   return () => {
-    window.clearTimeout(cleanupTimer);
-    if (schedulerTimer !== null) window.clearInterval(schedulerTimer);
+    end.onended = null;
+    end.disconnect();
+    unwatch();
     const stopAt = context.currentTime + 0.025;
     master.gain.cancelScheduledValues(context.currentTime);
     master.gain.setTargetAtTime(0.0001, context.currentTime, 0.008);

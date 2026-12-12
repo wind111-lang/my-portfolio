@@ -40,6 +40,7 @@ type CommandViewProps = {
   isInitializing: boolean;
   onInitializationComplete: () => void;
   isActive: boolean;
+  stopMusicRef: React.RefObject<(() => void) | null>;
   onMusicPlaybackStart: () => void;
   onSystemExit: (action: "shutdown" | "reboot") => void;
 };
@@ -373,6 +374,7 @@ export default function CommandView({
   isInitializing,
   onInitializationComplete,
   isActive,
+  stopMusicRef,
   onMusicPlaybackStart,
   onSystemExit,
 }: CommandViewProps): React.ReactNode {
@@ -390,7 +392,6 @@ export default function CommandView({
   const startupEndRef = useRef<HTMLDivElement>(null);
   const inputDraftRef = useRef("");
   const audioContextRef = useRef<AudioContext | null>(null);
-  const stopMusicRef = useRef<(() => void) | null>(null);
 
   const scrollInputIntoView = React.useCallback(() => {
     window.requestAnimationFrame(() => {
@@ -477,7 +478,7 @@ export default function CommandView({
         void audioContextRef.current?.close();
       }
     };
-  }, []);
+  }, [stopMusicRef]);
 
   const runMusicCommand = (track: Track) => {
     try {

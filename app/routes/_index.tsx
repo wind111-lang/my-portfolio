@@ -18,7 +18,7 @@ import {
   BUBBLE_SYSTEM_MORNING_MUSIC_DURATION_SECONDS,
   playMorningMusic,
 } from "~/lib/morning_music_player";
-import { playThunderVFanfare } from "~/lib/fanfare";
+import { playThunderV } from "~/lib/fanfare";
 import { playShutdownSound } from "~/lib/shutdown_sound";
 
 export default function Index(): React.ReactNode {
@@ -50,38 +50,47 @@ export default function Index(): React.ReactNode {
     }
   }, []);
 
+  const [playingRedBB, setPlayingRedBB] = useState(false);
+  const stopCommandMusicRef = React.useRef<(() => void) | null>(null);
+
   const stopGuiAudio = React.useCallback(() => {
-    stopGuiFanfareRef.current?.();
-    stopGuiFanfareRef.current = null;
     const context = guiAudioContextRef.current;
     guiAudioContextRef.current = null;
+    stopGuiFanfareRef.current?.();
+    stopGuiFanfareRef.current = null;
+    setPlayingRedBB(false);
     if (context && context.state !== "closed") {
-      void context.close();
+      window.setTimeout(() => void context.close(), 50);
     }
   }, []);
 
-  const playGuiFanfare = React.useCallback(() => {
-    try {
-      const existingContext = guiAudioContextRef.current;
-      const context = existingContext?.state === "closed"
-        ? new AudioContext({ latencyHint: "interactive" })
-        : existingContext ?? new AudioContext({ latencyHint: "interactive" });
-      guiAudioContextRef.current = context;
+  useEffect(() => {
+    if (mode !== "gui") stopGuiAudio();
+  }, [mode, stopGuiAudio]);
 
-      const startPlayback = () => {
-        stopGuiFanfareRef.current?.();
-        stopGuiFanfareRef.current = playThunderVFanfare(context);
-      };
-
-      if (context.state === "suspended") {
-        void context.resume().then(startPlayback).catch(stopGuiAudio);
-      } else {
-        startPlayback();
-      }
-    } catch {
-      // Web Audio非対応環境でも緑のXは通常のボタンとして操作できる。
+  const toggleBonus = React.useCallback(async () => {
+    if (guiAudioContextRef.current) {
+      stopGuiAudio();
+      return;
     }
-  }, [stopGuiAudio]);
+    try {
+      const context = new AudioContext({ latencyHint: "interactive" });
+      guiAudioContextRef.current = context;
+      setPlayingRedBB(true);
+      if (context.state === "suspended") await context.resume();
+      if (guiAudioContextRef.current !== context) return;
+      stopBootAudio();
+      stopCommandMusicRef.current?.();
+      stopCommandMusicRef.current = null;
+      stopGuiFanfareRef.current = playThunderV(context, () => {
+        if (guiAudioContextRef.current !== context) return;
+        stopGuiFanfareRef.current = null;
+        stopGuiAudio();
+      });
+    } catch {
+      stopGuiAudio();
+    }
+  }, [stopBootAudio, stopGuiAudio]);
 
   const powerOn = React.useCallback((withSound: boolean) => {
     if (isPoweringOnRef.current) return;
@@ -264,6 +273,7 @@ export default function Index(): React.ReactNode {
         isInitializing={startupPhase === "command"}
         onInitializationComplete={completeStartup}
         isActive={mode === "command"}
+        stopMusicRef={stopCommandMusicRef}
         onMusicPlaybackStart={stopBootAudio}
         onSystemExit={beginSystemExit}
       />
@@ -273,9 +283,10 @@ export default function Index(): React.ReactNode {
             <button
               type="button"
               className="sx-rail-logo"
-              onClick={playGuiFanfare}
-              aria-label="XPOWER サンダーVのVファンファーレを鳴らす"
-              title="V FANFARE"
+              onClick={toggleBonus}
+              aria-pressed={playingRedBB}
+              aria-label="XPOWER サンダーV 赤7ボーナス曲を再生・停止"
+              title={playingRedBB ? "停止" : "THUNDER V RedBB"}
             >
               <X68000Mark />
               <span>XPOWER</span>

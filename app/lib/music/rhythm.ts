@@ -1,48 +1,64 @@
-// Only musical hit descriptions are stored. Generate the mono percussion bus at
-// 8 MHz / 512 and pass the mix through one 12-bit OKI adaptive predictor.
+// Five synthetic voices share the mono 8 MHz / 512 OKI bus.
+// Score changes: [20 ms tick, level, optional MIDI pitch, tonal share (0..4)].
+// Only performance controls are stored. All phases and noise originate here.
 const RATE = 15_625;
 const steps = Array.from({ length: 49 }, (_, i) => Math.floor(16 * 1.1 ** i));
 const change = [-1, -1, -1, -1, 2, 4, 6, 8];
 
-export function renderRhythm(hits: number[][], durationMs: number) {
-  if (!hits.length) return null;
-  const mix = new Float32Array(Math.ceil(durationMs * RATE / 1000));
-  let seed = 6258;
-  for (const [ms, instrument, midi, velocity, length] of hits) {
-    const start = Math.round(ms * RATE / 1000);
-    const frames = Math.min(Math.round(length * RATE / 1000), mix.length - start);
-    const pitch = 440 * 2 ** ((midi - 69) / 12);
-    let phase = 0;
-    let low = 0;
-    for (let i = 0; i < frames; i++) {
-      const t = i / RATE;
-      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
-      const noise = seed / 2147483648 - 1;
-      low += (noise - low) * 0.48;
-      const attack = Math.exp(-t * 80);
-      const bend = [1.6, 0.16, 0.08, 0, 0.01][instrument];
-      phase += 2 * Math.PI * pitch * (1 + bend * attack) / RATE;
-      let sample: number;
-      switch (instrument) {
-        case 0: // bass drum
-          sample = Math.sin(phase) + 0.16 * noise * attack;
-          break;
-        case 1: // snare
-          sample = 0.62 * Math.sin(phase) + 1.35 * (noise - low) + 0.35 * low;
-          break;
-        case 2: // pitched drum
-          sample = Math.sin(phase + 0.6 * Math.sin(phase * 2) * attack) + 0.2 * Math.sin(phase * 1.5);
-          break;
-        case 3: // metallic cymbal
-          sample = 1.7 * (noise - low) + 0.32 * Math.sin(phase + 2 * Math.sin(phase * 0.73));
-          break;
-        default: // short pitched accents
-          sample = Math.sin(phase) + 0.37 * Math.sin(phase * 2.01) + 0.4 * low;
+// Centre frequency and Q for body, snare wires, metal and cymbal hiss.
+const filters = [[80, 1], [260, 1.4], [1040, 1.2], [3300, 1.5], [6200, 0.75]];
+
+function addVoice(mix: Float32Array, changes: number[][], voice: number) {
+  const [center, q] = filters[voice];
+  const omega = 2 * Math.PI * center / RATE;
+  const alpha = Math.sin(omega) / (2 * q);
+  const a = 2 * Math.cos(omega) / (1 + alpha);
+  const b = (1 - alpha) / (1 + alpha);
+  // Constant peak bandpass, normalized for uniform noise of variance 1/3.
+  const gain = Math.sqrt(3 * alpha / (1 + alpha));
+  let seed = 6258 + voice;
+  let x1 = 0, x2 = 0, y1 = 0, y2 = 0;
+  let phase = 0, speed = 0, tone = 0, hiss = 0;
+  const tick = RATE / 50;
+
+  for (let k = 0; k < changes.length; k++) {
+    const [time, level, midi = 0, ring = 0] = changes[k];
+    const start = Math.round(time * tick);
+    const end = Math.min(mix.length, Math.round((changes[k + 1]?.[0] ?? Infinity) * tick));
+    const nextSpeed = midi ? 2 * Math.PI * 440 * 2 ** ((midi - 69) / 12) / RATE : speed;
+    const amplitude = level / 160;
+    const nextTone = amplitude * Math.sqrt(ring / 2);
+    const nextHiss = amplitude * Math.sqrt(1 - ring / 4);
+    // Smooth level changes and allow the drum head to bend between adjacent pitches.
+    const ramp = Math.min(end - start, level > 0 ? 96 : 160);
+    const glide = tone && Math.abs(nextSpeed - speed) < speed * 0.3 ? end - start : 0;
+    if (!glide) speed = nextSpeed;
+
+    for (let i = start; i < end; i++) {
+      const t = Math.min(1, (i - start + 1) / ramp);
+      phase += speed + (glide ? (nextSpeed - speed) * (i - start + 1) / glide : 0);
+      if (phase >= 2 * Math.PI) phase -= 2 * Math.PI;
+      let sample = Math.sin(phase) * (tone + (nextTone - tone) * t);
+      if (voice > 0) {
+        seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+        const x = seed / 2147483648 - 1;
+        const y = gain * (x - x2) + a * y1 - b * y2;
+        x2 = x1; x1 = x;
+        y2 = y1; y1 = y;
+        sample += y * (hiss + (nextHiss - hiss) * t);
       }
-      const envelope = Math.exp(-3.4 * i / frames) * Math.min(1, (frames - i) / 100);
-      mix[start + i] += sample * envelope * velocity / 90;
+      mix[i] += sample;
     }
+    speed = nextSpeed;
+    tone = nextTone;
+    hiss = nextHiss;
   }
+}
+
+export function renderRhythm(parts: number[][][], durationMs: number) {
+  if (!parts.length) return null;
+  const mix = new Float32Array(Math.ceil(durationMs * RATE / 1000));
+  parts.forEach((part, voice) => addVoice(mix, part, voice));
 
   let predictor = -2;
   let index = 0;

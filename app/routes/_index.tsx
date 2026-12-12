@@ -274,10 +274,11 @@ export default function Index(): React.ReactNode {
               type="button"
               className="sx-rail-logo"
               onClick={playGuiFanfare}
-              aria-label="サンダーVのVファンファーレを鳴らす"
+              aria-label="XPOWER サンダーVのVファンファーレを鳴らす"
               title="V FANFARE"
             >
               <X68000Mark />
+              <span>XPOWER</span>
             </button>
             <a href="#profile" onClick={(event) => handleGuiShortcut(event, "profile")}><span className="sx-drive-icon"><small>2HD</small>A:</span><span>PROFILE</span></a>
             <a href="#career" onClick={(event) => handleGuiShortcut(event, "career")}><span className="sx-file-icon" aria-hidden="true">C</span><span>CAREER</span></a>

@@ -1,0 +1,58 @@
+import { OPM_RATE, OpmChannel, type Note } from "./opm";
+import { renderRhythm } from "./rhythm";
+import korobushka from "./korobushka.json";
+import strolling from "./strolling.json";
+import technotris from "./technotris.json";
+import karinka from "./karinka.json";
+import troika from "./troika.json";
+import katyusha from "./katyusha.json";
+import heroes from "./heroes.json";
+import forever from "./forever.json";
+import destiny from "./destiny.json";
+import xpower from "./xpower.json";
+
+const scores = { korobushka, strolling, technotris, karinka, troika, katyusha, heroes, forever, destiny, xpower };
+export type Track = keyof typeof scores;
+
+// Notes are [ms, MIDI × 64, gate ms, instrument, optional pairs of ms/pitch].
+// Operator parameters in M1/C1/M2/C2 order: ratio, fine detune, coarse cents,
+// level, key scaling, attack, decay, sustain rate, sustain level, release, AM.
+
+// Match the level of the quieter Tetris tracks without compressing individual notes.
+const gainByTrack: Record<Track, number> = {
+  korobushka: 0.16, strolling: 0.13, technotris: 0.13, karinka: 0.115,
+  troika: 0.16, katyusha: 0.16, heroes: 0.13,
+  forever: 0.053, destiny: 0.048, xpower: 0.074,
+};
+
+function renderer(track: Track) {
+  const score = scores[track];
+  const channels = score.channels.map(notes => new OpmChannel(notes as Note[], score.patches));
+  const rhythm = renderRhythm(score.rhythm, score.duration);
+  const frames = Math.round(score.duration * OPM_RATE / 1000);
+  const fade = (track === "troika" ? 9.19 : track === "forever" ? 5 : 3.2) * OPM_RATE;
+  let offset = 0;
+
+  return () => {
+    if (offset >= frames) return;
+    const count = Math.min(OPM_RATE, frames - offset);
+    const left = new Float32Array(count);
+    const right = new Float32Array(count);
+    for (const channel of channels) channel.render(left, right, offset);
+    for (let i = 0; i < count; i++) {
+      const frame = offset + i;
+      const drum = rhythm ? rhythm[frame >> 2] * 1.35 : 0;
+      const gain = Math.min(1, (frames - frame) / fade) * gainByTrack[track];
+      left[i] = (left[i] + drum) * gain;
+      right[i] = (right[i] + drum) * gain;
+    }
+    offset += count;
+    self.postMessage({ left, right, rate: OPM_RATE, last: offset === frames }, { transfer: [left.buffer, right.buffer] });
+  };
+}
+
+let render: ReturnType<typeof renderer>;
+self.onmessage = ({ data }: MessageEvent<Track | null>) => {
+  if (data) render = renderer(data);
+  render();
+};

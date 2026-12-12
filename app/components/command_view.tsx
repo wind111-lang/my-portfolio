@@ -1,15 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { playDestinyTrack } from "~/lib/destiny_player";
-import { playForeverX68000Track } from "~/lib/forever_x68000_player";
-import { playOpmTrack } from "~/lib/opm_player";
-import { playStrollingPlayerTrack } from "~/lib/opm2_player";
-import {
-  playHeroesTrack,
-  playKarinkaTrack,
-  playKatyushaTrack,
-  playKorobushkaTrack,
-  playTechnotrisTrack,
-} from "~/lib/tetris_track_player";
+import { playTrack, type Track } from "~/lib/music/player";
 
 const articles = [
   ["GoオンリーでGUI上からQRコード読み取りをしてみた", "https://qiita.com/wind111-lang/items/af7e3fadeb1c71673cda"],
@@ -35,15 +25,7 @@ type OutputName =
   | "weblog-opened"
   | "weblog-cancelled"
   | "speak"
-  | "destiny"
-  | "forever"
-  | "troika"
-  | "strolling"
-  | "korobushka"
-  | "karinka"
-  | "katyusha"
-  | "technotris"
-  | "heroes"
+  | Track
   | "version"
   | "error";
 
@@ -141,6 +123,7 @@ const commandAliases: Record<string, OutputName> = {
   "DIR A:\\ARTICLES": "articles",
   SPEAK: "speak",
   "TYPE SPEAK.LOG": "speak",
+  XPOWER: "xpower",
   DESTINY: "destiny",
   FOREVERX68000: "forever",
   FOREVERX68K: "forever",
@@ -169,32 +152,10 @@ const commandAliases: Record<string, OutputName> = {
   VER: "version",
 };
 
-const opmTrackPlayers: Record<string, typeof playOpmTrack> = {
-  OPM: playKorobushkaTrack,
-  KOROBUSHKA: playKorobushkaTrack,
-  PEDDLER: playKorobushkaTrack,
-  OPM2: playStrollingPlayerTrack,
-  "STROLLING PLAYER": playStrollingPlayerTrack,
-  STROLLINGPLAYER: playStrollingPlayerTrack,
-  OPM3: playTechnotrisTrack,
-  TECHNOTRIS: playTechnotrisTrack,
-  TECHNOTORIS: playTechnotrisTrack,
-  OPM4: playKarinkaTrack,
-  KARINKA: playKarinkaTrack,
-  KALINKA: playKarinkaTrack,
-  OPM5: playOpmTrack,
-  TROIKA: playOpmTrack,
-  OPM6: playKatyushaTrack,
-  KATYUSHA: playKatyushaTrack,
-  KATHUSHA: playKatyushaTrack,
-  CELEBRATION2: playKatyushaTrack,
-  "CELEBRATION 2": playKatyushaTrack,
-  OPM7: playHeroesTrack,
-  HEROES: playHeroesTrack,
-  RANKING: playHeroesTrack,
-};
-
-const opmTrackFiles = {
+const trackFiles: Record<Track, string> = {
+  xpower: "XPOWER.DAT",
+  forever: "FOREVER.DAT",
+  destiny: "DESTINY.DAT",
   korobushka: "MUSIC1.DAT",
   strolling: "MUSIC2.DAT",
   technotris: "MUSIC3.DAT",
@@ -203,6 +164,10 @@ const opmTrackFiles = {
   katyusha: "MUSIC6.DAT",
   heroes: "MUSIC7.DAT",
 } as const;
+
+function isTrack(output: OutputName): output is Track {
+  return Object.hasOwn(trackFiles, output);
+}
 
 function CommandOutput({
   output,
@@ -381,30 +346,12 @@ function CommandOutput({
     );
   }
 
-  if (output in opmTrackFiles) {
-    const fileName = opmTrackFiles[output as keyof typeof opmTrackFiles];
+  if (isTrack(output)) {
+    const hasAdpcm = output === "forever" || output === "destiny" || output === "xpower";
     return (
       <div className="terminal-output">
-        <p>YM2151 (OPM) SOUND SYSTEM</p>
-        <p>NOW PLAYING... {fileName}</p>
-      </div>
-    );
-  }
-
-  if (output === "forever") {
-    return (
-      <div className="terminal-output">
-        <p>YM2151 (OPM) + MSM6258 SOUND SYSTEM</p>
-        <p>NOW PLAYING... FOREVER.DAT</p>
-      </div>
-    );
-  }
-
-  if (output === "destiny") {
-    return (
-      <div className="terminal-output">
-        <p>YM2151 (OPM) + MSM6258 SOUND SYSTEM</p>
-        <p>NOW PLAYING... DESTINY.DAT</p>
+        <p>YM2151 (OPM){hasAdpcm && " + MSM6258"} SOUND SYSTEM</p>
+        <p>NOW PLAYING... {trackFiles[output]}</p>
       </div>
     );
   }
@@ -532,7 +479,7 @@ export default function CommandView({
     };
   }, []);
 
-  const runMusicCommand = (playTrack: typeof playOpmTrack) => {
+  const runMusicCommand = (track: Track) => {
     try {
       const context = audioContextRef.current?.state === "closed"
         ? null
@@ -544,7 +491,7 @@ export default function CommandView({
       const startPlayback = () => {
         onMusicPlaybackStart();
         stopMusicRef.current?.();
-        stopMusicRef.current = playTrack(audioContext);
+        stopMusicRef.current = playTrack(audioContext, track);
       };
 
       if (audioContext.state === "suspended") {
@@ -611,18 +558,8 @@ export default function CommandView({
       onSystemExit(command === "REBOOT" ? "reboot" : "shutdown");
       return;
     }
-    const opmTrackPlayer = opmTrackPlayers[command];
-    if (opmTrackPlayer) {
-      runMusicCommand(opmTrackPlayer);
-    }
-    if (command === "DESTINY") {
-      runMusicCommand(playDestinyTrack);
-    }
-    if (resolvedCommand === "FOREVERX68000" || resolvedCommand === "FOREVERX68K") {
-      runMusicCommand(playForeverX68000Track);
-    }
-
     const output = commandAliases[resolvedCommand] ?? "error";
+    if (isTrack(output)) runMusicCommand(output);
     if (output === "weblog") {
       setPendingWeblog(true);
     }

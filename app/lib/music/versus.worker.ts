@@ -6,7 +6,8 @@ const STEP = Math.round(RATE * 15 / 152.4);
 const BIG = 32;
 const PHRASE = 64;
 const JAC = BIG + 4 * PHRASE;
-const END = JAC + 5 * PHRASE;
+const JAC_REPEATS = 4;
+const END = JAC + JAC_REPEATS * PHRASE;
 const mix = new Float32Array((END + 41) * STEP);
 const TAU = Math.PI * 2;
 const sin = Math.sin;
@@ -19,26 +20,30 @@ function note(voice: Voice, tick: number, gate: number, pitch: number, level = 1
   const start = Math.round(tick * STEP);
   const held = Math.round(gate * STEP);
   const frames = Math.min(held + Math.round(release * STEP), mix.length - start);
+  const rise = voice === "jacLead" ? Math.round(0.008 * RATE) :
+    voice === "lead" || voice === "reed" ? Math.round(0.005 * RATE) : 38;
   const speed = TAU * midiToFrequency(pitch - 0.11) / RATE;
   // Keep the horn and lead in tune when they double a note or octave.
   const vibrato = voice === "brass" || voice === "chord" ? 0.006 :
     voice === "reed" || voice === "jacLead" || voice === "horn" ? 0.005 : 0;
   let phase = 0;
-  let feedback = 0;
   for (let i = 0; i < frames; i++) {
     const t = i / RATE;
     phase += speed * (1 + vibrato * sin((start + i) * TAU * 6.4 / RATE));
-    const env = Math.min(1, i / 38, (frames - i) / 96) *
+    const env = Math.min(1, i / rise, (frames - i) / 96) *
       (i <= held ? 1 : Math.exp(-3.4 * (i - held) / (frames - held)));
     const attack = Math.exp(-16 * t);
     let sample: number;
     switch (voice) {
       case "horn": {
-        // Thunder V's JAC horn: 1:1 FM with feedback on the modulator.
-        const mod = sin(phase + feedback);
-        feedback = 0.94 * mod;
-        const depth = 1.72 * (0.92 + 0.08 * attack);
-        sample = 0.062 * (0.84 + 0.16 * attack) * sin(phase + depth * mod);
+        // A bright pick transient over two sustained FM carriers.
+        const bloom = Math.exp(-5.8 * t);
+        const mod = sin(phase + (0.46 + 0.28 * attack) * sin(phase));
+        const body = sin(phase + (1.3 + 1.5 * bloom) * mod);
+        const octave = sin(2 * phase + (1.1 + 1.3 * bloom) * sin(2 * phase));
+        const pick = sin(phase + 2.6 * sin(3 * phase));
+        sample = (0.036 * body + 0.025 * octave) * (0.62 + 0.38 * bloom) +
+          0.023 * attack * pick;
         break;
       }
       case "jacKeys": {
@@ -59,7 +64,7 @@ function note(voice: Voice, tick: number, gate: number, pitch: number, level = 1
         const second = phase * 1.00035 + 0.32;
         const brass = sin(second + (1.60 - 0.46 * swell) * sin(second + 0.64 * sin(second)));
         sample = (0.032 + 0.006 * attack) * top +
-          (0.006 + 0.004 * attack) * body + (0.009 + 0.006 * swell) * brass +
+          (0.010 + 0.004 * attack) * body + (0.009 + 0.006 * swell) * brass +
           (0.002 + 0.012 * attack) * chime;
         break;
       }
@@ -110,26 +115,35 @@ function note(voice: Voice, tick: number, gate: number, pitch: number, level = 1
 function melody(start: number, voice: Voice, changes: number[][], end: number, level = 1) {
   for (const [i, [at, pitch]] of changes.entries()) {
     const duration = (changes[i + 1]?.[0] ?? end) - at;
-    if (pitch) note(voice, start + at, duration - 0.07, pitch, level, 0.15);
+    if (!pitch) continue;
+    const next = changes[i + 1]?.[1];
+    // Let moving notes overlap; keep rests and repeated notes articulate.
+    const connected = next !== undefined ? next !== 0 && next !== pitch : start === BIG || start === JAC;
+    const release = voice === "jacLead" ? 0.62 : voice === "lead" ? 0.5 : 0.36;
+    note(voice, start + at, duration - (connected ? 0.02 : 0.07), pitch, level,
+      connected ? release : 0.15);
   }
 }
 
-// Fanfare. Bass retriggers independently underneath the long chords.
-for (const [at, gate, root, ...chord] of [
-  [0, 4, 52, 76, 79], [6, 4, 50, 74, 78], [10, 2, 0, 74, 78],
-  [12, 4, 50, 74, 78], [16, 4, 48, 72, 76, 79], [22, 6, 50, 74, 78],
-  [28, 2, 50, 74, 78], [30, 2, 47, 76, 83],
-]) {
-  if (root) {
-    note("bass", at, Math.min(3, gate), root);
-    if (gate > 3) note("bass", at + 3, gate - 3, root);
+// Render the pickup last so its release only overlaps the first BIG phrase.
+function fanfare() {
+  // Fanfare. Bass retriggers independently underneath the long chords.
+  for (const [at, gate, root, ...chord] of [
+    [0, 4, 52, 76, 79], [6, 4, 50, 74, 78], [10, 2, 0, 74, 78],
+    [12, 4, 50, 74, 78], [16, 4, 48, 72, 76, 79], [22, 6, 50, 74, 78],
+    [28, 2, 50, 74, 78], [30, 2, 47, 76, 83],
+  ]) {
+    if (root) {
+      note("bass", at, Math.min(3, gate), root);
+      if (gate > 3) note("bass", at + 3, gate - 3, root);
+    }
+    for (const key of chord) note("brass", at, gate - 0.04, key, 1, 1.08);
   }
-  for (const key of chord) note("brass", at, gate - 0.04, key, 1, 0.81);
+  note("brass", 6, 4, 78, 0.38);
+  note("brass", 22, 4, 78, 0.38);
+  note("keys", 28, 3.96, 55, 1.2);
+  melody(0, "brass", [[8,78],[10,79],[11,0],[12,79],[14,81],[15,78]], 16, 0.73);
 }
-note("brass", 6, 4, 78, 0.38);
-note("brass", 22, 4, 78, 0.38);
-note("keys", 28, 3.96, 55, 1.2);
-melody(0, "brass", [[8,78],[10,79],[11,0],[12,79],[14,81],[15,78]], 16, 0.73);
 
 // BIG. The offbeat figure changes direction halfway through the phrase.
 melody(BIG, "lead", [
@@ -142,14 +156,14 @@ const arpeggio = [
   55,60,64,55,66,55,67,55,55,60,64,55,66,55,67,55,
   54,57,62,64,57,62,66,67,54,57,62,64,57,62,66,67,
 ];
-arpeggio.forEach((key, i) => note("pluck", BIG + i, 0.94, key, key > 65 ? 0.89 : 1, 0.06));
+arpeggio.forEach((key, i) => note("pluck", BIG + i, 0.94, key, key > 65 ? 0.89 : 1, 0.24));
 for (const [at, pitch, gate] of [
   [0,52,3],[3,52,2],[6,52,3],[10,52,1],[12,52,1],[13,50,2],[15,50,1],
   [16,52,3],[19,52,2],[22,52,3],[26,52,1],[28,52,1],[29,50,2],[31,50,1],
   [32,48,3],[35,48,1],[38,48,3],[42,48,2],[44,52,1],[45,55,3],
   [48,50,3],[51,50,1],[54,48,3],[58,48,2],[60,45,4],
 ]) {
-  note("bass", BIG + at, gate - 0.04, pitch, pitch === 52 ? 0.78 : 1, 0.04);
+  note("bass", BIG + at, gate - 0.04, pitch, pitch === 52 ? 0.78 : 1, 0.16);
 }
 note("sub", BIG + 60, 3.99, 45, 0.49, 0.01);
 
@@ -168,9 +182,8 @@ for (const [i, root] of roots.entries()) {
 for (const [at, ...chord] of [
   [0,69,72], [16,67,71], [32,69,76], [48,72,76],
 ]) {
-  for (const key of chord) {
-    note("horn", JAC + at, 3.75, key, 0.68, 2.2);
-    note("brass", JAC + at, 0.55, key, 0.4, 2.4);
+  for (const [index, key] of chord.entries()) {
+    note("horn", JAC + at + index * 0.07, 3.5, key, 0.95, 3.2);
   }
 }
 for (const [at, gate, ...chord] of [
@@ -178,8 +191,8 @@ for (const [at, gate, ...chord] of [
   [42,1,81],[50,6,72,76,84],[58,1,81],
 ]) {
   for (const key of chord) {
-    note("jacKeys", JAC + at, gate - 0.1, key, 0.72, 0.55);
-    note("brass", JAC + at, gate - 0.1, key, 0.26, 0.32);
+    note("jacKeys", JAC + at, gate, key, 0.72, 1.1);
+    note("brass", JAC + at, gate, key, 0.26, 0.68);
   }
 }
 
@@ -192,7 +205,7 @@ for (const [at, gate, pitch] of [
   [0,2,67],[2,2,71],[4,2,74],[6,2,79],[8,4,77],[14,2,79],
   [18,2,79],[22,2,79],[24,2,81],[30,4,81],
 ]) {
-  note("chord", END + at, gate - 0.04, pitch, pitch < 77 ? 0.82 : 1.05, at === 30 ? 6 : 0.85);
+  note("chord", END + at, gate - 0.04, pitch, pitch < 77 ? 0.82 : 1.05, at === 30 ? 6 : 1.05);
 }
 for (const [i, root] of [43,43,41,41,43,43].entries()) {
   const at = END + i * 4;
@@ -212,7 +225,12 @@ note("reed", END + 30, 4, 72, 1.29, 8);
 let seed = 2413;
 function drum(at: number, kick: boolean, snare: boolean, hat: number) {
   const kickGain = at >= END ? 0.04 : 0.14;
-  const snareGain = at < BIG ? 0.123 : at < END ? 0.172 :
+  const inBig = at >= BIG && at < JAC;
+  const inJac = at >= JAC && at < END;
+  // Vary the head phase where the bass and snare overlap near 121 Hz.
+  const fill = inBig && at >= BIG + 32 && (at - BIG) % 16 === 7;
+  const snarePhase = inJac ? -1.55 : at === BIG + 60 ? 2.65 : 0;
+  const snareGain = at < BIG ? 0.123 : inBig ? 0.204 : inJac ? 0.242 :
     at < END + 36 ? 0.165 : 0.217;
   let phase = 0;
   for (let i = 0; i < STEP; i++) {
@@ -222,7 +240,7 @@ function drum(at: number, kick: boolean, snare: boolean, hat: number) {
     phase += 2 * Math.PI * (50 + 95 * Math.exp(-90 * t)) / RATE;
     let sample = noise * hat * Math.exp(-50 * t);
     // The JAC hat has two short, inharmonic ringing components.
-    if (at >= JAC && at < END) {
+    if (inJac) {
       sample += 0.047 * Math.exp(-39 * t) *
         (Math.sin(2 * Math.PI * 1893 * t) + Math.sin(2 * Math.PI * 4516 * t));
     } else {
@@ -230,7 +248,15 @@ function drum(at: number, kick: boolean, snare: boolean, hat: number) {
         (0.51 * Math.sin(2 * Math.PI * 1893 * t) + 0.4 * Math.sin(2 * Math.PI * 4516 * t));
     }
     if (kick) sample += kickGain * Math.sin(phase) * Math.exp(-20 * t);
-    if (snare) sample += (snareGain * Math.sin(2 * Math.PI * 121 * t) + (at >= END ? 0.046 : 0.085) * noise) * Math.exp(-15 * t);
+    if (snare) {
+      const head = (fill ? 0.084 : snareGain) * sin(TAU * 121 * t + snarePhase);
+      if (inBig || inJac) {
+        const wires = (inBig ? 0.055 : 0.048) * noise;
+        sample += head * Math.exp((inBig ? -17 : -13) * t) + wires * Math.exp(-10 * t);
+      } else {
+        sample += (head + (at >= END ? 0.046 : 0.085) * noise) * Math.exp(-15 * t);
+      }
+    }
     mix[at * STEP + i] += sample * Math.min(1, i / 16, (STEP - 1 - i) / 92);
   }
 }
@@ -244,16 +270,29 @@ for (let i = 0; i < PHRASE; i++) {
 for (let i = 0; i < 40; i++) {
   drum(END + i, [2,6,18,22,34].includes(i), [0, 4, 12, 20, 24, 28, 33, 36, 37, 38, 39].includes(i), i >= 8 && i < 24 ? [0.085, 0.055, 0.09, 0.105][i % 4] : 0);
 }
+// Add the final note's release to the next downbeat, including section changes.
+// Snapshot the phrase before its first repeat overlaps the source tail.
+function repeatPhrase(start: number, repeats: number) {
+  const offset = start * STEP;
+  const length = PHRASE * STEP;
+  const tail = STEP; // All phrase-ending releases fit within one sixteenth.
+  const phrase = mix.slice(offset, offset + length + tail);
+  for (let i = 1; i < repeats; i++) {
+    const dest = offset + i * length;
+    for (let j = 0; j < phrase.length; j++) {
+      mix[dest + j] += phrase[j];
+    }
+  }
+}
+repeatPhrase(JAC, JAC_REPEATS);
+repeatPhrase(BIG, 4);
+fanfare();
+
 // Round off the loudest attacks and roll off the top octave of the FM output.
 let low = 0;
 for (let i = 0; i < mix.length; i++) {
   const driven = Math.tanh(mix[i] * 2.4) / 2.3;
   low += 0.82 * (driven - low);
   mix[i] = low;
-}
-for (const [start, repeats] of [[BIG, 4], [JAC, 5]]) {
-  for (let i = 1; i < repeats; i++) {
-    mix.copyWithin((start + i * PHRASE) * STEP, start * STEP, (start + PHRASE) * STEP);
-  }
 }
 self.postMessage({ samples: mix, rate: RATE }, { transfer: [mix.buffer] });

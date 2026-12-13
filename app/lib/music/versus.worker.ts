@@ -11,7 +11,7 @@ const mix = new Float32Array((END + 41) * STEP);
 const TAU = Math.PI * 2;
 const sin = Math.sin;
 
-type Voice = "brass" | "bass" | "pluck" | "lead" | "sub" | "chord" | "keys" | "reed" | "jacLead" | "jacKeys" | "bell";
+type Voice = "brass" | "bass" | "pluck" | "lead" | "sub" | "chord" | "keys" | "reed" | "jacLead" | "jacKeys" | "horn" | "bell";
 
 // Parallel FM operators for the bright attacks. The pitch LFO runs across
 // notes, while each operator's amplitude and modulation reset on key-on.
@@ -20,8 +20,11 @@ function note(voice: Voice, tick: number, gate: number, pitch: number, level = 1
   const held = Math.round(gate * STEP);
   const frames = Math.min(held + Math.round(release * STEP), mix.length - start);
   const speed = TAU * midiToFrequency(pitch - 0.11) / RATE;
-  const vibrato = voice === "brass" || voice === "chord" ? 0.006 : voice === "reed" || voice === "jacLead" ? 0.005 : 0;
+  // Keep the horn and lead in tune when they double a note or octave.
+  const vibrato = voice === "brass" || voice === "chord" ? 0.006 :
+    voice === "reed" || voice === "jacLead" || voice === "horn" ? 0.005 : 0;
   let phase = 0;
+  let feedback = 0;
   for (let i = 0; i < frames; i++) {
     const t = i / RATE;
     phase += speed * (1 + vibrato * sin((start + i) * TAU * 6.4 / RATE));
@@ -30,6 +33,14 @@ function note(voice: Voice, tick: number, gate: number, pitch: number, level = 1
     const attack = Math.exp(-16 * t);
     let sample: number;
     switch (voice) {
+      case "horn": {
+        // Thunder V's JAC horn: 1:1 FM with feedback on the modulator.
+        const mod = sin(phase + feedback);
+        feedback = 0.94 * mod;
+        const depth = 1.72 * (0.92 + 0.08 * attack);
+        sample = 0.062 * (0.84 + 0.16 * attack) * sin(phase + depth * mod);
+        break;
+      }
       case "jacKeys": {
         // Soften the chord attacks and let the upper partials decay first.
         const depth = (pitch >= 80 ? 0.55 : 0.86) + 0.58 * attack;
@@ -39,14 +50,17 @@ function note(voice: Voice, tick: number, gate: number, pitch: number, level = 1
       }
       case "jacLead": {
         // A bright FM attack gives way to a softer, wider octave pair.
-        const top = sin(phase + (0.48 + 0.23 * attack) * sin(7 * phase));
+        const top = sin(phase + (0.91 + 0.18 * attack) * sin(7 * phase));
+        // A short, bright chime doubles each attack above the sustained lead.
+        const chime = sin(2 * phase + 0.74 * sin(4 * phase));
         const lower = phase * 0.5;
         const body = sin(lower + (0.54 + 0.42 * attack) * sin(2 * lower));
         const swell = 1 - Math.exp(-27 * t);
-        const second = phase * 1.0015 + 0.68;
-        const brass = sin(second + (1.34 - 0.46 * swell) * sin(second + 0.64 * sin(second)));
-        sample = (0.021 + 0.005 * attack) * top +
-          (0.022 + 0.004 * attack) * body + (0.009 + 0.005 * swell) * brass;
+        const second = phase * 1.00035 + 0.32;
+        const brass = sin(second + (1.60 - 0.46 * swell) * sin(second + 0.64 * sin(second)));
+        sample = (0.032 + 0.006 * attack) * top +
+          (0.006 + 0.004 * attack) * body + (0.009 + 0.006 * swell) * brass +
+          (0.002 + 0.012 * attack) * chime;
         break;
       }
       case "reed":
@@ -150,11 +164,23 @@ for (const [i, root] of roots.entries()) {
   note("sub", at, 1.95, root, root === 41 ? 0.44 : root === 43 ? 0.78 : 0.98, 0.05);
   note("keys", at + 2, 1.82, root + 12, root === 41 ? 0.64 : 0.39);
 }
-for (const [at, gate, ...chord] of [
-  [0,4,69,77,84],[10,1,72,84],[16,4,71,79,83],[22,2,74,79,86],
-  [26,1,74,79],[32,4,64,76,83],[38,1,76,81],[42,1,81],[50,6,72,76,84],[58,1,81],
+// Leave the top note of each chord to the lead.
+for (const [at, ...chord] of [
+  [0,69,72], [16,67,71], [32,69,76], [48,72,76],
 ]) {
-  for (const key of chord) note("jacKeys", JAC + at, gate - 0.1, key, 0.72, 0.55);
+  for (const key of chord) {
+    note("horn", JAC + at, 3.75, key, 0.68, 2.2);
+    note("brass", JAC + at, 0.55, key, 0.4, 2.4);
+  }
+}
+for (const [at, gate, ...chord] of [
+  [10,1,72,84],[22,2,74,79,86],[26,1,74,79],[38,1,76,81],
+  [42,1,81],[50,6,72,76,84],[58,1,81],
+]) {
+  for (const key of chord) {
+    note("jacKeys", JAC + at, gate - 0.1, key, 0.72, 0.55);
+    note("brass", JAC + at, gate - 0.1, key, 0.26, 0.32);
+  }
 }
 
 // BIG end. The two lines diverge over the F and G bass notes.

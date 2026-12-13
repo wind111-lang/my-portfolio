@@ -10,6 +10,7 @@ const voices = {
   accent: [1, 0.85, 18, 0.92, 0.04],
   low: [1, 0.66, 15, 0.95, 0.132],
   lead: [7, 0.97, 5, 0.51, 0.068],
+  bigLead: [7, 0.97, 5, 0.82, 0.058],
   reed: [3, 1.24, 7, 0.72, 0.065],
   fifth: [1, 1.05, 16, 0.62, 0.063],
   bell: [3, 6.4, 2, 0.68, 0.039],
@@ -33,7 +34,7 @@ function createBonusSynth(ticks: number) {
     const brass = voice === "brass" || voice === "horn";
     const feedbackGain = brass ? 0.94 : voice === "keys" ? 0.68 : 0;
     // The upper sidebands stay in tune while the fundamental shimmers.
-    const shimmer = voice === "lead" || voice === "chime" || voice === "pad";
+    const shimmer = voice === "lead" || voice === "bigLead" || voice === "chime" || voice === "pad";
     const depthFloor = brass || voice === "bell" ? 0.92 : voice === "chime" ? 0.8 : voice === "reed" ? 0.72 : 0.42;
     const lfo = 2 * Math.PI * 6.1 / RATE;
     let feedback = 0;
@@ -83,7 +84,7 @@ function renderRedBB() {
   note("brass", 26, 6, 72);
   note("accent", 26, 6, 84);
 
-  // Each pair of bars alternates bass stabs and two-note answers.
+  // Sustain the BIG lines between attacks. The bells keep the original rhythm.
   const melody = [[0, 79], [4, 78], [6, 77], [8, 75], [11, 74],
     [14, 72], [26, 71], [28, 72], [30, 74]];
   const turnaround = [[0, 82], [4, 80], [6, 79], [8, 77], [11, 79],
@@ -97,21 +98,24 @@ function renderRedBB() {
     for (const [i, [at, pitch]] of line.entries()) {
       const end = line[i + 1]?.[0] ?? 32;
       const length = end - at;
-      note("lead", start + at, length - 0.1, pitch, 0.1);
-      // A delayed, quieter attack under the sustained phrase.
-      if (length > 4) note("lead", start + at + 0.31, length - 0.41, pitch + 0.06, 0.1, 0.31);
+      const release = start + end === INTRO + BIG ? 0 : 0.4;
+      note("bigLead", start + at, length, pitch, release);
+      // Keep the delayed double under the long notes.
+      if (length > 4) note("bigLead", start + at + 0.31, length - 0.31, pitch + 0.06, release, 0.31);
     }
     for (const bar of [start, start + 16]) {
       for (const [at, level] of [[0, 1], [4, 0.94], [7, 0.91], [10, 0.83], [13, 1.12]]) {
-        const gate = at === 0 ? 1.95 : 0.95;
-        note("bass", bar + at, gate, root, 0.05, level);
-        note("bell", bar + at, gate, root + 6, 0.05, 0.46);
+        const gate = at === 0 ? 4 : 3;
+        note("bass", bar + at, gate, root, 0, level * 0.61);
+        note("bell", bar + at, at === 0 ? 1.95 : 0.95, root + 6, 0.05, 0.46);
       }
       for (const at of [2, 5, 8, 11, 14]) {
         const level = at === 2 || at === 14 ? 1 : 0.83;
-        note("fifth", bar + at, 1.88, fifth, 0.12, level);
+        const gate = at === 14 ? (bar === start ? 4 : 2) : 3;
+        const release = at === 14 ? 0 : 0.25;
+        note("fifth", bar + at, gate, fifth, release, level * 0.83);
         note("bell", bar + at, 1.88, fifth + 5, 0.12, level);
-        note("reed", bar + at, 1.88, at === 8 || at === 14 ? answer : high, 0.12, level);
+        note("reed", bar + at, gate, at === 8 || at === 14 ? answer : high, release, level * 0.83);
       }
     }
   }

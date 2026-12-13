@@ -15,7 +15,7 @@ import BootScreen from "~/components/boot_screen";
 import PowerOnScreen from "~/components/power_on_screen";
 import ShutdownScreen from "~/components/shutdown_screen";
 import { playMorningMusic } from "~/lib/morning_music_player";
-import { playThunderV } from "~/lib/fanfare";
+import { pickBonusTrack, playBonusTrack } from "~/lib/fanfare";
 import { playShutdownSound } from "~/lib/shutdown_sound";
 
 export default function Index(): React.ReactNode {
@@ -43,7 +43,7 @@ export default function Index(): React.ReactNode {
     }
   }, []);
 
-  const [playingRedBB, setPlayingRedBB] = useState(false);
+  const [bonusTitle, setBonusTitle] = useState<string | null>(null);
   const stopCommandMusicRef = React.useRef<(() => void) | null>(null);
 
   const stopGuiAudio = React.useCallback(() => {
@@ -51,7 +51,7 @@ export default function Index(): React.ReactNode {
     guiAudioContextRef.current = null;
     stopGuiFanfareRef.current?.();
     stopGuiFanfareRef.current = null;
-    setPlayingRedBB(false);
+    setBonusTitle(null);
     if (context && context.state !== "closed") {
       window.setTimeout(() => void context.close(), 50);
     }
@@ -69,13 +69,14 @@ export default function Index(): React.ReactNode {
     try {
       const context = new AudioContext({ latencyHint: "interactive" });
       guiAudioContextRef.current = context;
-      setPlayingRedBB(true);
+      const track = pickBonusTrack();
+      setBonusTitle(track.title);
       if (context.state === "suspended") await context.resume();
       if (guiAudioContextRef.current !== context) return;
       stopBootAudio();
       stopCommandMusicRef.current?.();
       stopCommandMusicRef.current = null;
-      stopGuiFanfareRef.current = playThunderV(context, () => {
+      stopGuiFanfareRef.current = playBonusTrack(context, track, () => {
         if (guiAudioContextRef.current !== context) return;
         stopGuiFanfareRef.current = null;
         stopGuiAudio();
@@ -281,9 +282,9 @@ export default function Index(): React.ReactNode {
               type="button"
               className="sx-rail-logo"
               onClick={toggleBonus}
-              aria-pressed={playingRedBB}
-              aria-label="XPOWER サンダーV 赤7ボーナス曲を再生・停止"
-              title={playingRedBB ? "停止" : "THUNDER V RedBB"}
+              aria-pressed={bonusTitle !== null}
+              aria-label="XPOWER ボーナス曲を再生・停止"
+              title={bonusTitle ? `${bonusTitle} を停止` : "ボーナス曲を再生"}
             >
               <X68000Mark />
               <span>XPOWER</span>

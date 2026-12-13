@@ -25,8 +25,8 @@ const gainByTrack: Record<Track, number> = {
   forever: 0.053, destiny: 0.048, xpower: 0.074,
 };
 
-// Boost only the MSM6258 bus by 3 dB before mixing with the OPM channels.
-const rhythmGain = 1.35 * 10 ** (3 / 20);
+// Boost only the MSM6258 bus by 9 dB before mixing with the OPM channels.
+const rhythmGain = 1.35 * 10 ** (9 / 20);
 
 function render(track: Track) {
   const score = scores[track];

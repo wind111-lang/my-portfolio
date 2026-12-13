@@ -20,6 +20,7 @@ function note(voice: Voice, tick: number, gate: number, pitch: number, level = 1
   const start = Math.round(tick * STEP);
   const held = Math.round(gate * STEP);
   const frames = Math.min(held + Math.round(release * STEP), mix.length - start);
+  const bigBass = voice === "bass" && tick >= BIG && tick < JAC;
   const rise = voice === "jacLead" ? Math.round(0.008 * RATE) :
     voice === "lead" || voice === "reed" ? Math.round(0.005 * RATE) : 38;
   const speed = TAU * midiToFrequency(pitch - 0.11) / RATE;
@@ -88,7 +89,8 @@ function note(voice: Voice, tick: number, gate: number, pitch: number, level = 1
         break;
       }
       case "bass":
-        sample = 0.119 * sin(phase + (0.39 + 0.45 * attack) * sin(phase)) * Math.exp(-3.6 * t);
+        sample = 0.119 * sin(phase + (0.39 + 0.45 * attack) * sin(phase)) *
+          (bigBass ? 0.58 + 0.18 * attack : Math.exp(-3.6 * t));
         break;
       case "keys":
         sample = 0.083 * sin(phase + (0.82 + 0.35 * attack) * sin(phase)) * (0.65 + 0.35 * attack);
@@ -97,12 +99,12 @@ function note(voice: Voice, tick: number, gate: number, pitch: number, level = 1
         const body = sin(phase + 0.32 * sin(phase));
         const edge = sin(phase + (5.95 + 0.14 * attack) * sin(3 * phase));
         const ring = sin(phase + 2.3 * sin(5 * phase));
-        sample = (0.77 + 0.23 * attack) *
+        sample = (0.79 + 0.08 * attack) *
           ((pitch < 60 ? 0.05 : 0.03) * body + 0.07 * edge + 0.019 * ring);
         break;
       }
       case "lead":
-        sample = 0.051 * sin(phase + (0.78 + 0.5 * attack) * sin(4 * phase)) * (0.76 + 0.24 * attack);
+        sample = 0.051 * sin(phase + (0.78 + 0.5 * attack) * sin(4 * phase)) * (0.81 + 0.09 * attack);
         break;
       case "sub":
         sample = 0.15 * sin(phase + (tick >= END && pitch === 41 ? 0.41 : 0.18) * sin(2 * phase));
@@ -147,7 +149,7 @@ function fanfare() {
 
 // BIG. The offbeat figure changes direction halfway through the phrase.
 melody(BIG, "lead", [
-  [0,76],[6,76],[8,76],[12,71],[16,76],[22,76],[26,78],[28,79],
+  [0,76],[12,71],[16,76],[26,78],[28,79],
   [30,81],[32,79],[38,78],[44,79],[48,81],[54,79],[60,78],
 ], PHRASE);
 const arpeggio = [
@@ -156,14 +158,17 @@ const arpeggio = [
   55,60,64,55,66,55,67,55,55,60,64,55,66,55,67,55,
   54,57,62,64,57,62,66,67,54,57,62,64,57,62,66,67,
 ];
-arpeggio.forEach((key, i) => note("pluck", BIG + i, 0.94, key, key > 65 ? 0.89 : 1, 0.24));
-for (const [at, pitch, gate] of [
-  [0,52,3],[3,52,2],[6,52,3],[10,52,1],[12,52,1],[13,50,2],[15,50,1],
-  [16,52,3],[19,52,2],[22,52,3],[26,52,1],[28,52,1],[29,50,2],[31,50,1],
-  [32,48,3],[35,48,1],[38,48,3],[42,48,2],[44,52,1],[45,55,3],
-  [48,50,3],[51,50,1],[54,48,3],[58,48,2],[60,45,4],
-]) {
-  note("bass", BIG + at, gate - 0.04, pitch, pitch === 52 ? 0.78 : 1, 0.16);
+arpeggio.forEach((key, i) => note("pluck", BIG + i, 1, key, key > 65 ? 0.89 : 1, 0.42));
+// Retain the bass accents but hold each one until the next attack.
+const bigBassNotes = [
+  [0,52],[3,52],[6,52],[10,52],[12,52],[13,50],[15,50],
+  [16,52],[19,52],[22,52],[26,52],[28,52],[29,50],[31,50],
+  [32,48],[35,48],[38,48],[42,48],[44,52],[45,55],
+  [48,50],[51,50],[54,48],[58,48],[60,45],
+];
+for (const [i, [at, pitch]] of bigBassNotes.entries()) {
+  const gate = (bigBassNotes[i + 1]?.[0] ?? PHRASE) - at;
+  note("bass", BIG + at, gate, pitch, pitch === 52 ? 0.78 : 1, 0.16);
 }
 note("sub", BIG + 60, 3.99, 45, 0.49, 0.01);
 

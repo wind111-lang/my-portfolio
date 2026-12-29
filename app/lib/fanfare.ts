@@ -1,7 +1,7 @@
 import { watchPlayback } from "./watch_playback";
 import { createLimitedOutput } from "~/lib/audio_output";
 
-const tracks = [
+const regularTracks = [
   {
     title: "THUNDER V RedBB",
     create: () => new Worker(new URL("./music/redbb.worker.ts", import.meta.url), { type: "module" }),
@@ -12,13 +12,22 @@ const tracks = [
   },
 ];
 
+const whiteSeven = {
+  title: "ハローサンタ スーパートナカイVer. 白7 BIG",
+  create: () => new Worker(new URL("./music/white7.worker.ts", import.meta.url), { type: "module" }),
+};
+
 export function pickBonusTrack() {
-  return tracks[Math.floor(Math.random() * tracks.length)];
+  if (Math.random() < 1 / 32) return whiteSeven;
+  return regularTracks[Math.floor(Math.random() * regularTracks.length)];
 }
+
+type Samples = Float32Array<ArrayBuffer>;
+type BonusAudio = { rate: number } & ({ samples: Samples } | { left: Samples; right: Samples });
 
 export function playBonusTrack(
   context: AudioContext,
-  track: (typeof tracks)[number],
+  track: ReturnType<typeof pickBonusTrack>,
   onComplete: () => void,
 ): () => void {
   const worker = track.create();
@@ -36,11 +45,12 @@ export function playBonusTrack(
     if (!stopped) onComplete();
   };
   worker.onerror = finish;
-  worker.onmessage = ({ data }: MessageEvent<{ samples: Float32Array<ArrayBuffer>; rate: number }>) => {
+  worker.onmessage = ({ data }: MessageEvent<BonusAudio>) => {
     if (stopped) return;
     worker.terminate();
-    const buffer = context.createBuffer(1, data.samples.length, data.rate);
-    buffer.copyToChannel(data.samples, 0);
+    const channels = "samples" in data ? [data.samples] : [data.left, data.right];
+    const buffer = context.createBuffer(channels.length, channels[0].length, data.rate);
+    channels.forEach((samples, index) => buffer.copyToChannel(samples, index));
     source.buffer = buffer;
     source.connect(output.input);
     source.onended = finish;

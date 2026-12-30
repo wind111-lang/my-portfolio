@@ -283,8 +283,8 @@ export default function Index(): React.ReactNode {
               className="sx-rail-logo"
               onClick={toggleBonus}
               aria-pressed={bonusTitle !== null}
-              aria-label="XPOWER ボーナス曲を再生・停止"
-              title={bonusTitle ? `${bonusTitle} を停止` : "ボーナス曲を再生"}
+              aria-label={bonusTitle ? `XPOWER ${bonusTitle} を停止` : "XPOWER ボーナス曲を再生"}
+              title={bonusTitle ?? "ボーナス曲を再生"}
             >
               <X68000Mark />
               <span>XPOWER</span>

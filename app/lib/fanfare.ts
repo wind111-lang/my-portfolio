@@ -3,17 +3,17 @@ import { createLimitedOutput } from "~/lib/audio_output";
 
 const regularTracks = [
   {
-    title: "THUNDER V RedBB",
+    title: "THUNDER V",
     create: () => new Worker(new URL("./music/redbb.worker.ts", import.meta.url), { type: "module" }),
   },
   {
-    title: "VERSUS（4号機）",
+    title: "VERSUS",
     create: () => new Worker(new URL("./music/versus.worker.ts", import.meta.url), { type: "module" }),
   },
 ];
 
 const whiteSeven = {
-  title: "ハローサンタ スーパートナカイVer. 白7 BIG",
+  title: "HELLO SANTA TONAKAI",
   create: () => new Worker(new URL("./music/white7.worker.ts", import.meta.url), { type: "module" }),
 };
 

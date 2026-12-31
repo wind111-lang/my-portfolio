@@ -1,3 +1,4 @@
+import { addCalls } from "./calls";
 import { OPM_RATE, OpmChannel, type Note } from "./opm";
 import { renderRhythm } from "./rhythm";
 import korobushka from "./korobushka.json";
@@ -32,6 +33,7 @@ function render(track: Track) {
   const score = scores[track];
   const channels = score.channels.map(notes => new OpmChannel(notes as Note[], score.patches));
   const rhythm = renderRhythm(score.rhythm, score.duration);
+  const backing = rhythm && addCalls(rhythm, track);
   const frames = Math.round(score.duration * OPM_RATE / 1000);
   const fade = (track === "troika" ? 9.19 : track === "forever" ? 5 : 3.2) * OPM_RATE;
   let offset = 0;
@@ -44,10 +46,11 @@ function render(track: Track) {
     for (const channel of channels) channel.render(left, right, offset);
     for (let i = 0; i < count; i++) {
       const frame = offset + i;
+      const fmGain = backing?.[frame >> 2] ?? 1;
       const drum = rhythm ? rhythm[frame >> 2] * rhythmGain : 0;
       const gain = Math.min(1, (frames - frame) / fade) * gainByTrack[track];
-      left[i] = (left[i] + drum) * gain;
-      right[i] = (right[i] + drum) * gain;
+      left[i] = (left[i] * fmGain + drum) * gain;
+      right[i] = (right[i] * fmGain + drum) * gain;
     }
     offset += count;
     self.postMessage({ left, right, rate: OPM_RATE, last: offset === frames }, { transfer: [left.buffer, right.buffer] });

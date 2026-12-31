@@ -1,7 +1,7 @@
 // Five synthetic voices share the mono 8 MHz / 512 OKI bus.
 // Score changes: [20 ms tick, level, optional MIDI pitch, tonal share (0..4)].
 // Only performance controls are stored. All phases and noise originate here.
-const RATE = 15_625;
+export const RATE = 15_625;
 const steps = Array.from({ length: 49 }, (_, i) => Math.floor(16 * 1.1 ** i));
 const change = [-1, -1, -1, -1, 2, 4, 6, 8];
 

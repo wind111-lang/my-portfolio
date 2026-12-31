@@ -34,11 +34,15 @@ const patches = {
            attack: [.15, .20, .16, .18, .16, .13, .12, .12, .11, .09] },
   section: { level: 0.088, body: [1, .45, .27, .19, .14, .12, .10, .09, .06, .06],
              attack: [.14, .18, .23, .26, .13, .11, .1, .12, .10, .07] },
-  ensemble: { level: 0.10, body: [1, .67, .34, .35, .23, .21, .14, .12, .09, .07],
-              attack: [.11, .17, .18, .18, .16, .12, .1, .1, .08, .06] },
+  ensemble: { level: 0.10, body: [1, .84, .29, .46, .23, .24, .17, .23, .14, .14, .1, .12],
+              attack: [.10, .16, .15, .19, .16, .13, .1, .1, .08, .06, .06, .05] },
   horn:  { level: 0.089, body: [1, .72, .32, .23, .12, .09, .07, .045],
            attack: [.23, .22, .26, .21, .15, .12, .09, .08] },
   keys:  { level: 0.066, body: [1, .52, .28, .26, .18, .12], attack: [.32, .21, .31, .20, .07, .08] },
+  pick:  { level: 0.095, body: [1, .34, .17, .08, .12, .04, .03, .02],
+           attack: [.15, .35, .26, .08, .19, .16, .11, .09] },
+  strings: { level: 0.060, body: [1, .38, .24, .26, .14, .12, .08, .11, .07, .07, .05, .06],
+             attack: [.08, .12, .11, .1, .09, .08, .07, .06, .05, .04, .03, .02] },
   bell:  { level: 0.031, body: [1, .35], attack: [.12, .18, .09, .23] },
 };
 type Voice = keyof typeof patches;
@@ -55,6 +59,7 @@ function instrument(voice: Voice, key: number, length: number) {
   const frequency = midiToFrequency(key);
   const partials = Math.min(attack.length, Math.floor(13_500 / frequency));
   const speed = TAU * frequency / RATE;
+  const highRegister = Math.min(1, Math.max(0, (key - 72) / 7));
   const rise = voice === "ensemble" ? 0.006 : voice === "brass" ? 0.005 : 0.0018;
   // Ease the octave emphasis out as the pitch rises.
   const warmth = 1 / (1 + Math.exp((key - 71) / 3));
@@ -67,7 +72,8 @@ function instrument(voice: Voice, key: number, length: number) {
     let tone = 0;
     for (let h = 0; h < partials; h++) {
       const phase = (h + 1) * p + h * h * (voice === "brass" ? 0.09 : 0.32);
-      tone += ((body[h] ?? 0) + hit * attack[h]) * Math.sin(phase);
+      const rolloff = voice === "ensemble" && h >= 4 ? 1 - 0.22 * highRegister : 1;
+      tone += ((body[h] ?? 0) + hit * attack[h]) * Math.sin(phase) * rolloff;
     }
     if (voice === "lead" || voice === "brass") {
       // Pair a detuned reed with the main oscillator. Keep the octave strong on low leads.
@@ -95,10 +101,29 @@ function instrument(voice: Voice, key: number, length: number) {
     if (voice === "ensemble") {
       const twin = p * 0.996 + 0.24;
       tone += 0.36 * Math.sin(twin + 0.65 * Math.sin(2 * twin));
-      tone += 0.54 * warmth * Math.sin(4.007 * p + 0.69 * Math.sin(4 * p));
+      // Reinforce the upper partials of the same note through its sustain.
+      tone += 0.68 * warmth * Math.sin(4.007 * p + 0.69 * Math.sin(4 * p));
+      tone += 0.28 * Math.sin(2.005 * p + 0.35 * Math.sin(2 * p));
+      tone *= 1 - 0.38 * highRegister * (1 - Math.exp(-t * 4));
+    }
+    if (voice === "pick") {
+      // Short, slightly inharmonic attack followed by the muted string.
+      tone += 0.24 * hit * Math.sin(5.029 * p + 1.2 * Math.sin(2.01 * p));
+      tone *= 0.21 + 0.79 * Math.exp(-13 * t);
+    }
+    if (voice === "strings") {
+      const drift = 0.43 * Math.sin(TAU * 4.8 * t);
+      tone += 0.46 * Math.sin(0.996 * p + drift + 0.3);
+      tone += 0.29 * Math.sin(2.009 * p - drift);
+      tone *= 1 - Math.exp(-42 * t);
     }
     if (voice === "bell") tone *= Math.exp(-5.5 * t);
-    if (voice === "keys") tone *= 0.63 + 0.37 * Math.exp(-12 * t);
+    if (voice === "keys") {
+      // A tine on the attack separates the broken chords from sustained reeds.
+      const tine = Math.sin(3.013 * p + 0.58 * Math.sin(2 * p));
+      tone *= 0.52 + 0.48 * Math.exp(-13 * t);
+      tone += hit * (0.38 * tine + 0.24 * Math.sin(6.037 * p + 0.4));
+    }
     sample[i] = level * tone * Math.min(1, t / rise);
   }
   samples.set(id, sample);
@@ -149,6 +174,7 @@ const kick = new Float32Array(drumLength);
 const snare = new Float32Array(drumLength);
 const rollHit = new Float32Array(drumLength);
 const hat = new Float32Array(drumLength);
+const openHat = new Float32Array(drumLength);
 const cymbal = new Float32Array(drumLength);
 let seed = 777;
 let prev = 0, low = 0;
@@ -172,6 +198,7 @@ for (let i = 0; i < drumLength; i++) {
     + (0.19 * low + 0.09 * noise) * Math.exp(-27 * t));
   const ring = Math.sin(TAU * 3253 * t) + Math.sin(TAU * 5197 * t);
   hat[i] = fade * (noise - low + 0.37 * ring + 0.19 * edge) * Math.exp(-33 * t);
+  openHat[i] = fade * (edge + 0.19 * ring + 0.16 * Math.sin(TAU * 7679 * t)) * Math.exp(-16 * t);
   cymbal[i] = fade * (0.115 * edge + 0.115 * low + 0.016 * ring) * Math.exp(-4.2 * t);
 }
 
@@ -185,9 +212,10 @@ function drums(tick: number, bassDrum: boolean, backbeat: boolean, hatLevel: num
     const center = (bassDrum && tick < 32 ? kick[i] : 0)
       + (backbeat ? (jac ? snare[i] * 1.45 : snare[i]) : 0);
     const top = hat[i] * hatLevel;
+    const offbeat = tick >= 32 && tick % 4 === 2 ? openHat[i] * (jac ? 0.028 : 0.052) : 0;
     const wash = crash ? cymbal[i] : 0;
-    left[start + i] += center + 0.65 * top + 1.12 * wash;
-    right[start + i] += center + 1.18 * top + 0.75 * wash;
+    left[start + i] += center + 0.65 * top + offbeat + 1.12 * wash;
+    right[start + i] += center + 1.18 * top + 0.43 * offbeat + 0.75 * wash;
   }
 }
 
@@ -298,14 +326,25 @@ function hook(bar: number, chorus: boolean) {
       const bassGate = short ? (bar === 27 ? 1.14 : 1.36) : 1.72;
       note("bass", t + j, bassGate, bass - (j % 4 ? 0 : 12), j % 4 ? 0.78 : 0.94);
       if (!chorus) {
+        if (j % 4 === 0 && i !== 7) {
+          const inner = i % 2 === 0 ? (j < 8 ? 62 : 61) : (j < 12 ? 66 : 64);
+          note("strings", t + j, 3.78, inner, 0.85, 0.064, -0.4);
+        }
         if (j % 4 && bass !== 47) note("keys", t + j, 1.81, bass + 12, 1.13, 0.025, 0.08);
         continue;
       }
       // The pedal changes later than the bass, and continues into the next chord.
       const inner = i % 2 === 0 ? (j < 10 ? 62 : 61) : (j < 12 || i === 5 ? 66 : 64);
-      note("keys", t + j + 1, 0.96, inner, 1.32, 0.027, -0.51);
+      note("keys", t + j + 1, 0.96, inner, 1.19, 0.027, -0.51);
     }
     if (chorus) {
+      // The lower part enters behind the first accent and holds across the offbeats.
+      if (i % 2 === 0) {
+        note("strings", t + 2, 5.94, i === 6 ? 52 : 55, 1.32, 0.065, -0.36);
+        note("strings", t + 8, 3.91, 64, 1.01, 0.055, 0.32);
+        note("strings", t + 10, 5.89, i === 6 ? 54 : 57, 1.08, 0.056, -0.36);
+        note("strings", t + 9, 6.86, 76, 0.83, 0.044, 0.52);
+      }
       const backing = i % 2 === 0
         ? [i === 6 ? [59,62,71] : [62,67,71], [61,69,73]]
         : [[59,66,71], i === 1 || i === 5 ? [64,66,71] : [61,64,69]];
@@ -361,15 +400,22 @@ const treble = [
   [79,74,78,74, 79,74,78,74],
   [83,78,81,78, 82,78,85,78],
 ];
+// Low plucked figures, one pair on the weak sixteenths of each beat.
+const versePick = [
+  [63,59], [58,54], [56,52], [58,54],
+  [59,55], [58,54], [56,52], [63,59],
+];
 const replyInner = [69,61,64,61, 69,64,64,61, 69,61,64,64, 69,61,64,61];
 verse.forEach((line, i) => {
   const t = (10 + i) * 16;
-  const [bass, ...keys] = [7, 15].includes(i)
-    ? [30,58,61,66,73] : harmony[(i < 8 ? 0 : 4) + i % 4];
+  const shape = (i < 8 ? 0 : 4) + i % 4;
+  const [bass, ...keys] = [7, 15].includes(i) ? [30,58,61,66,73] : harmony[shape];
+  // The inner chord changes halfway through bars 20 and 21.
+  const secondHalf = i === 10 || i === 11 ? harmony[5].slice(1) : keys;
   line.forEach(([j,key,duration], k) => {
     const gap = (line[k + 1]?.[0] ?? 16) - j;
     const gate = duration ?? gap - (line[k + 1]?.[1] === key ? 0.14 : 0.03);
-    note("ensemble", t + j, gate, key, 1.32, 0.048);
+    note("ensemble", t + j, gate, key, 1.08, 0.048);
   });
   if (i === 3) {
     // Carry the backing chord through the break between lead phrases.
@@ -384,6 +430,12 @@ verse.forEach((line, i) => {
       const answerBass = i === 3 && j % 4 === 0;
       note("bass", t + j, answerBass ? 2.84 : 1.85, bass + (j % 4 ? 12 : 0), answerBass ? 1.18 : 0.85);
     }
+    const inner = j < 8 ? keys : secondHalf;
+    if (j % 2 && i !== 7) {
+      const pair = i === 10 && j >= 8 ? [58,54] : i === 11 && j >= 8 ? [61,57]
+        : versePick[i === 15 ? 1 : shape];
+      note("pick", t + j, 0.89, pair[j % 4 === 1 ? 0 : 1], j % 4 === 1 ? 0.76 : 1.1, 0.036, -0.49);
+    }
     if (i === 3 && answer) {
       note("keys", t + j, 0.97, replyInner[j], 1.19, 0.042, -0.34);
       note("keys", t + j, 0.91, answer[j], 0.74, 0.034, 0.39);
@@ -391,15 +443,16 @@ verse.forEach((line, i) => {
       continue;
     }
     if (answer) {
-      note("keys", t + j, 0.94, answer[j], 1.35, 0.037, 0.39);
-      if (j % 2 === 1) note("keys", t + j, 0.96, keys[0], 1, 0.023, -0.56);
+      note("keys", t + j, 0.94, answer[j], 1.35, 0.037, 0.56);
+      if (j % 2 === 1) note("keys", t + j, 0.96, keys[0], 0.74, 0.023, -0.56);
     } else {
-      note("keys", t + j, 0.98, keys[[1,0,3,2][j % 4]], 1.23, 0.032, -0.66);
+      note("keys", t + j, 0.98, inner[[1,0,3,2][j % 4]], 1.04, 0.032, -0.66);
+      if (j % 8 === 0) note("strings", t + j, 7.89, inner[2], 0.96, 0.055, 0.25);
     }
-    if (j % 4 === 2) chord(t + j, 1.86, keys, 0.64);
+    if (j % 4 === 2) chord(t + j, 1.86, inner, 0.64);
     if (pattern) {
       const pitch = pattern[(j < 8 ? 0 : 4) + j % 4];
-      note("keys", t + j, 0.96, pitch, 1.23, 0.037, 0.43);
+      note("keys", t + j, 0.96, pitch, 1.18, 0.037, 0.61);
     }
   }
 });
@@ -424,40 +477,42 @@ for (let group = 0; group < 8; group++) {
 note("lead", runStart + 12, 3.88, 71, 1.26, 0.035);
 note("section", runStart + 12, 3.88, 83, 0.78, 0.035, 0.34);
 
-// The chorus has four two-bar phrases. Do not double the whole tune an
-// octave below: the descending answers move independently of the top notes.
-const refrainOpening: Melody = [[0,78],[2,78],[3,81],[6,83],[10,78],[12,78],[14,74],[15,76]];
+// The first two phrases share a melody. The third climbs to D6 before resolving.
+const opening: Melody = [[0,78],[3,81],[6,83],[10,78],[14,74]];
+const reply: Melody = [[0,76],[2,74],[4,76],[6,78,5.84]];
 const refrain: Melody[] = [
-  refrainOpening,
-  [[0,76],[2,74],[4,76],[6,78],[8,71,3.18],[12,71]],
-  refrainOpening,
-  [[0,76],[2,74],[4,76],[6,78],[8,73],[9,78],[12,71]],
-  [[0,78],[2,78],[3,81],[6,83],[10,86],[12,85],[14,81],[15,76]],
-  [[0,83],[2,78],[4,76],[6,78],[8,78,3.2],[12,78]],
-  [[0,74],[3,76],[6,78],[8,81],[11,78],[14,76]],
-  [[0,85],[3,83],[9,71]],
+  opening, reply,
+  opening, reply,
+  [[0,78],[3,81],[6,83],[10,86],[12,85],[14,81]],
+  [[0,83],[2,78],[4,76],[6,78],[12,78]],
+  [[0,74],[3,76],[6,78],[8,81],[11,78],[14,85],[15,86]],
+  [[0,85],[3,83],[10,78,2.84]],
 ];
-// Sixteenth-note figures played underneath the sustained melody.
-const risingAnswer = [71,74,71,78, 71,78,78,74, 81,76,73,76, 76,69,81,73];
-const fallingAnswer = [81,76,85,86, 85,81,76,74, 73,71,66,64, 62,61,62,64];
-const refrainAnswers = [
-  risingAnswer,
-  [69,66,71,74, 66,74,66,83, 74,78,74,74, 78,66,78,74],
-  risingAnswer,
-  fallingAnswer,
-  [74,74,71,78, 71,78,78,74, 81,76,73,69, 76,61,76,73],
-  [74,76,71,74, 66,74,66,71, 74,71,74,74, 71,74,83,73],
-  [78,74,71,78, 74,78,74,71, 78,76,69,73, 76,61,81,76],
-  fallingAnswer,
+
+// Short responses alternate with a descending fill. Leave rests between
+// the responses instead of filling every sixteenth with a new attack.
+const refrainAnswer: Melody = [
+  [1,74],[2,71],[3,78],[4,74],[5,71],[6,78],[7,74],
+  [8,78],[9,76],[10,81],[11,69],[12,76],[13,69],[14,76,1.86],
 ];
-const lowerRefrain: Melody[] = [
-  [[0,71],[2,74],[4,73],[6,71],[8,74]],
-  [[0,66],[3,64],[6,69],[9,66],[12,62],[14,59]],
-  [[0,71],[3,73],[6,71],[8,74],[10,73]],
-  [[0,66],[3,64],[6,69],[9,66],[12,62],[14,59]],
-  [[0,74],[3,76],[6,71],[8,78],[10,83],[12,81],[14,78]],
-  [[0,76],[2,74],[4,73],[6,76],[7,74],[10,71],[12,74],[14,67],[15,69]],
-  [[0,71],[2,74],[3,73],[6,71],[7,74],[8,78],[11,73],[14,81],[15,83]],
+const resolution: Melody = [
+  [0,69],[1,66],[2,71],[3,74],[5,71],[7,71],[8,74],[9,71],
+  [11,74],[12,71],[13,74],[14,71],[15,74],
+];
+const descent: Melody = [
+  [0,69],[1,76],[2,85],[3,86],[4,85],[5,81],[6,76],[7,74],
+  [8,73],[9,71],[10,66],[11,64],[12,62],[13,61],[14,62],[15,64],
+];
+const responses = [refrainAnswer, resolution, refrainAnswer, descent];
+
+// Only the repeat has the prominent lower answering phrase.
+const lowerReply: Melody = [[0,66],[3,64],[6,69],[9,66],[12,62],[14,59]];
+const repeatPart: Melody[] = [
+  [[0,71],[3,73],[6,74]], lowerReply,
+  [[0,71],[3,73],[6,74],[10,73]], lowerReply,
+  [[0,74],[3,76],[6,78],[10,83],[12,81],[14,78]],
+  [[0,76],[2,74],[4,73],[6,76],[7,74],[14,67],[15,69]],
+  [[0,71],[3,73],[6,74],[8,78],[11,73],[14,81],[15,83]],
   [[0,81],[3,78]],
 ];
 for (const bar of [27, 35]) {
@@ -465,25 +520,24 @@ for (const bar of [27, 35]) {
   refrain.forEach((line, i) => {
     const t = (bar + i) * 16;
     line.forEach(([j,key,duration], k) => {
-      const next = line[k + 1];
-      const gate = duration ?? ((next?.[0] ?? 16) - j - (next?.[1] === key ? 0.22 : 0.05));
-      const level = key >= 85 ? 0.87 : key === 71 ? 0.88 : 1.02;
-      note("ensemble", t + j, gate, key, level, 0.035);
+      const gate = duration ?? ((line[k + 1]?.[0] ?? 16) - j - 0.06);
+      note("ensemble", t + j, gate, key, key >= 85 ? 0.81 : 0.98, 0.035);
     });
+    if (i % 2) {
+      note("section", t + 4, 7.85, 59, 0.85, 0.025, -0.18);
+      note("section", t + 7, 8.91, 71, i === 5 ? 0.63 : 1.10, 0.03, 0.14);
+    }
+    const response = responses[i % responses.length];
+    for (const [j,key,gate] of response) {
+      note("keys", t + j, gate ?? 0.91, key, response === descent ? 1.19 : 1.06, 0.032, 0.54);
+    }
     if (bar === 35) {
-      const lower = lowerRefrain[i];
+      const lower = repeatPart[i];
       lower.forEach(([j,key], k) => {
-        const gate = (lower[k + 1]?.[0] ?? 16) - j - 0.09;
-        note("brass", t + j, gate, key, 1.26, 0.03, -0.45);
+        const gate = Math.min(3.94, (lower[k + 1]?.[0] ?? 16) - j - 0.07);
+        note("brass", t + j, gate, key, 1.03, 0.03, -0.45);
       });
     }
-    // Hold F# on the first reply and D on the third, behind the moving keys.
-    if (i === 1 || i === 5) note("section", t + 8, 7.84, i === 1 ? 78 : 74, 0.81, 0.03, 0.15);
-    const falling = i === 3 || i === 7;
-    refrainAnswers[i].forEach((key, j) => {
-      const accent = j % 4 === 3 && i !== 7 ? 0.83 : 1;
-      note("keys", t + j, 0.94, key, (falling ? 1.49 : 1.28) * accent, 0.034, 0.38);
-    });
   });
 }
 hook(43, false);
@@ -525,8 +579,9 @@ for (let i = 0; i < 16; i++) {
     for (let j = 0; j < 16; j++) {
       if (j % 4 === 0) {
         note("bass", at + j, 3.83, root + 12, 1.11);
-        note("bass", at + j, 2.43, root, 0.56);
+        note("bass", at + j, 2.43, root, 0.85);
       }
+      if (j % 8 === 0) note("strings", at + j, 5.77, root + 19, 0.94, 0.038, -0.31);
       note("keys", at + j, 0.89, [low,mid,high,mid][j % 4], 1.15, 0.019, -0.63);
       if (jacCounter[j]) note("brass", at + j, 0.94, jacCounter[j], 1.32, 0.013, 0.44);
     }
